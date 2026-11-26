@@ -99,7 +99,7 @@ Firma de código de los instaladores, AppImage probado en un escritorio Linux re
 
 ## Siguiente acción
 
-Decisión de la persona responsable (26-11-2026): **no usar GitHub**, ni para la construcción automática ni para publicar.
+Decisiones de la persona responsable (26-11-2026): el código está en un **repositorio privado de GitHub** (`legado-digital`); los instaladores no se suben. **No se compra certificado de firma**: el instalador seguirá mostrando el aviso de SmartScreen.
 
 
 Lo que falta depende de decisiones o medios externos:
