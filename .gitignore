@@ -1,0 +1,24 @@
+# Generado
+web/dist/
+node_modules/
+__pycache__/
+*.pyc
+.venv/
+
+# Secretos y claves: nunca al repositorio
+.env
+.env.*
+!.env.example
+keys/
+*.key
+*.pem
+
+# Artefactos de distribución: se publican con su hash, no se versionan
+web/downloads/*
+!web/downloads/.gitkeep
+!web/downloads/README.md
+desktop/dist/
+desktop/release/
+
+# Ajustes locales de la herramienta de desarrollo (pueden tener rutas o permisos de este equipo)
+.claude/

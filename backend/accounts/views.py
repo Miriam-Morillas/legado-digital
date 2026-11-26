@@ -1,0 +1,293 @@
+"""Cuentas y sesión (SPEC T-01): tokens opacos de django-rest-knox, guardados como hash, caducables y revocables."""
+
+from django.contrib.auth import authenticate, password_validation, user_logged_in, user_logged_out
+from django.core.exceptions import ValidationError as DjangoValidationError
+from django.db import transaction
+from django.utils import timezone
+from knox.models import AuthToken
+from knox.settings import knox_settings
+from rest_framework import status
+from rest_framework.permissions import AllowAny, IsAuthenticated
+from rest_framework.response import Response
+from rest_framework.views import APIView
+
+from core.models import record
+
+from . import recovery
+from .models import User
+from .reset import send_reset_email, user_for_code
+from .serializers import (
+    CurrentPasswordSerializer,
+    LoginSerializer,
+    PasswordChangeSerializer,
+    PasswordResetConfirmSerializer,
+    PasswordResetRequestSerializer,
+    ProfileSerializer,
+    RecoverSerializer,
+    RegisterSerializer,
+    UserSerializer,
+)
+from .throttles import IPScopedThrottle, LoginEmailThrottle
+
+NO_STORE = {"Cache-Control": "no-store"}
+
+
+def issue_token(request, user: User) -> Response:
+    """Crea un token nuevo. Si la cuenta ya tiene el máximo, se revoca el más antiguo."""
+    limit = knox_settings.TOKEN_LIMIT_PER_USER
+    if limit:
+        tokens = user.auth_token_set.order_by("-created")
+        for old in tokens[limit - 1 :]:
+            old.delete()
+    instance, token = AuthToken.objects.create(user=user)
+    user_logged_in.send(sender=user.__class__, request=request, user=user)
+    body = {"token": token, "expiry": instance.expiry.isoformat(), "user": UserSerializer(user).data}
+    return Response(body, status=status.HTTP_200_OK, headers=NO_STORE)
+
+
+class PublicAuthView(APIView):
+    """Vistas sin sesión: no leen la cabecera Authorization, así un token caducado no las bloquea."""
+
+    authentication_classes = []
+    permission_classes = [AllowAny]
+    throttle_classes = [IPScopedThrottle]
+    http_method_names = ["post", "options"]
+
+
+class RegisterView(PublicAuthView):
+    throttle_scope = "register"
+
+    def post(self, request):
+        serializer = RegisterSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        with transaction.atomic():
+            user = serializer.save()
+            code = recovery.issue(user)
+            record("cuenta.creada", actor=user, target=user)
+        response = issue_token(request, user)
+        response.status_code = status.HTTP_201_CREATED
+        # Se muestra una sola vez: sirve para recuperar la cuenta sin correo (accounts/recovery.py).
+        response.data["recovery_code"] = code
+        return response
+
+
+class LoginView(PublicAuthView):
+    throttle_scope = "login"
+    throttle_classes = [IPScopedThrottle, LoginEmailThrottle]
+
+    def post(self, request):
+        serializer = LoginSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        email = serializer.validated_data["email"]
+        user = authenticate(request, username=email, password=serializer.validated_data["password"])
+        if user is None:
+            # Mismo mensaje exista o no la cuenta. Si existe, la persona verá el intento en «Actividad».
+            target = User.objects.filter(email=email).first()
+            if target is not None:
+                record("sesion.intento_fallido", actor=target)
+            return Response(
+                {"error": "invalid_credentials", "detail": "Correo o contraseña incorrectos."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        record("sesion.iniciada", actor=user)
+        return issue_token(request, user)
+
+
+class LogoutView(APIView):
+    """Revoca en el servidor el token con el que se llama."""
+
+    permission_classes = [IsAuthenticated]
+    http_method_names = ["post", "options"]
+
+    def post(self, request):
+        request.auth.delete()
+        user_logged_out.send(sender=request.user.__class__, request=request, user=request.user)
+        record("sesion.cerrada", actor=request.user)
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class LogoutAllView(APIView):
+    """Revoca todos los tokens de la cuenta (todas las sesiones abiertas)."""
+
+    permission_classes = [IsAuthenticated]
+    http_method_names = ["post", "options"]
+
+    def post(self, request):
+        request.user.auth_token_set.all().delete()
+        user_logged_out.send(sender=request.user.__class__, request=request, user=request.user)
+        record("sesion.cerradas_todas", actor=request.user)
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class MeView(APIView):
+    """La propia cuenta: consultarla (con la caducidad de esta sesión) y cambiar el nombre visible."""
+
+    permission_classes = [IsAuthenticated]
+    http_method_names = ["get", "patch", "head", "options"]
+
+    def body(self, request):
+        sessions = request.user.auth_token_set.filter(expiry__gt=timezone.now()).count()
+        return {"user": UserSerializer(request.user).data, "expiry": request.auth.expiry.isoformat(), "sessions": sessions}
+
+    def get(self, request):
+        return Response(self.body(request), headers=NO_STORE)
+
+    def patch(self, request):
+        serializer = ProfileSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        user = request.user
+        user.display_name = serializer.validated_data["display_name"]
+        user.save(update_fields=["display_name"])
+        record("cuenta.nombre_cambiado", actor=user)
+        return Response(self.body(request), headers=NO_STORE)
+
+
+class PasswordChangeView(APIView):
+    """Cambiar la contraseña con la sesión abierta. Exige la actual y cierra las demás sesiones (no esta)."""
+
+    permission_classes = [IsAuthenticated]
+    throttle_classes = [IPScopedThrottle]
+    throttle_scope = "password_change"
+    http_method_names = ["post", "options"]
+
+    def post(self, request):
+        serializer = PasswordChangeSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        user = request.user
+        if not user.check_password(serializer.validated_data["current_password"]):
+            record("contrasena.cambio_rechazado", actor=user)
+            return Response({"current_password": ["La contraseña actual no es correcta."]}, status=status.HTTP_400_BAD_REQUEST)
+        new = serializer.validated_data["new_password"]
+        try:
+            password_validation.validate_password(new, user=user)
+        except DjangoValidationError as exc:
+            return Response({"new_password": list(exc.messages)}, status=status.HTTP_400_BAD_REQUEST)
+        with transaction.atomic():
+            user.set_password(new)
+            user.save(update_fields=["password"])
+            closed, _ = user.auth_token_set.exclude(digest=request.auth.digest).delete()
+            record("contrasena.cambiada", actor=user)
+        detail = "Contraseña cambiada."
+        if closed:
+            detail += f" Se han cerrado las otras sesiones abiertas ({closed})."
+        return Response({"detail": detail}, headers=NO_STORE)
+
+
+class PasswordResetRequestView(PublicAuthView):
+    throttle_scope = "password_reset"
+
+    def post(self, request):
+        serializer = PasswordResetRequestSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        user = User.objects.filter(email=serializer.validated_data["email"], is_active=True).first()
+        if user is not None and user.has_usable_password():
+            send_reset_email(user)
+            record("contrasena.recuperacion_pedida", actor=user)
+        # Misma respuesta exista o no la cuenta: no se revela qué correos están registrados.
+        return Response(
+            {
+                "detail": "Si hay una cuenta con ese correo, se ha enviado un código de recuperación. "
+                "En esta demo el mensaje queda en el buzón de desarrollo del servidor."
+            },
+            status=status.HTTP_202_ACCEPTED,
+        )
+
+
+class PasswordResetConfirmView(PublicAuthView):
+    throttle_scope = "password_reset"
+
+    def post(self, request):
+        serializer = PasswordResetConfirmSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        user = user_for_code(serializer.validated_data["code"])
+        if user is None:
+            return Response(
+                {"error": "invalid_code", "detail": "El código no es válido o ha caducado. Pide uno nuevo."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        password = serializer.validated_data["new_password"]
+        try:
+            password_validation.validate_password(password, user=user)
+        except DjangoValidationError as exc:
+            return Response({"new_password": list(exc.messages)}, status=status.HTTP_400_BAD_REQUEST)
+        with transaction.atomic():
+            user.set_password(password)  # invalida el código: el token de Django depende del hash
+            user.save(update_fields=["password"])
+            user.auth_token_set.all().delete()  # cierra todas las sesiones abiertas
+            record("contrasena.restablecida", actor=user)
+        return Response(
+            {"detail": "Contraseña cambiada. Se han cerrado las sesiones abiertas; inicia sesión de nuevo."},
+            status=status.HTTP_200_OK,
+        )
+
+
+class RecoverView(PublicAuthView):
+    """Elegir una contraseña nueva con el código de recuperación (sin correo). Mismo error si el correo no existe."""
+
+    throttle_scope = "recovery"
+    throttle_classes = [IPScopedThrottle, LoginEmailThrottle]
+
+    def post(self, request):
+        serializer = RecoverSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        data = serializer.validated_data
+        user = User.objects.filter(email=data["email"], is_active=True).first()
+        if user is None or not recovery.matches(user, data["recovery_code"]):
+            if user is not None:
+                record("contrasena.recuperacion_fallida", actor=user)
+            return Response(
+                {"error": "invalid_recovery", "detail": "El correo o el código de recuperación no son correctos."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        try:
+            password_validation.validate_password(data["new_password"], user=user)
+        except DjangoValidationError as exc:
+            return Response({"new_password": list(exc.messages)}, status=status.HTTP_400_BAD_REQUEST)
+        with transaction.atomic():
+            user.set_password(data["new_password"])
+            user.save(update_fields=["password"])
+            user.auth_token_set.all().delete()  # cierra todas las sesiones abiertas
+            code = recovery.issue(user)  # el código usado deja de valer
+            record("contrasena.recuperada_con_codigo", actor=user)
+        return Response(
+            {
+                "detail": "Contraseña cambiada y sesiones cerradas. Guarda tu código de recuperación nuevo: el anterior ya no vale.",
+                "recovery_code": code,
+            },
+            headers=NO_STORE,
+        )
+
+
+class RecoveryCodeView(APIView):
+    """Generar un código de recuperación nuevo desde «Mi cuenta» (exige la contraseña actual)."""
+
+    permission_classes = [IsAuthenticated]
+    throttle_classes = [IPScopedThrottle]
+    throttle_scope = "password_change"
+    http_method_names = ["post", "options"]
+
+    def post(self, request):
+        serializer = CurrentPasswordSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        if not request.user.check_password(serializer.validated_data["current_password"]):
+            return Response({"current_password": ["La contraseña actual no es correcta."]}, status=status.HTTP_400_BAD_REQUEST)
+        code = recovery.issue(request.user)
+        record("cuenta.codigo_recuperacion_nuevo", actor=request.user)
+        return Response({"recovery_code": code}, headers=NO_STORE)
+
+
+class VerifyPasswordView(APIView):
+    """Desbloquear la app tras un rato sin uso: comprueba la contraseña sin crear una sesión nueva ni cambiar nada."""
+
+    permission_classes = [IsAuthenticated]
+    throttle_classes = [IPScopedThrottle]
+    throttle_scope = "unlock"
+    http_method_names = ["post", "options"]
+
+    def post(self, request):
+        serializer = CurrentPasswordSerializer(data={"current_password": request.data.get("password", "")})
+        serializer.is_valid(raise_exception=True)
+        if not request.user.check_password(serializer.validated_data["current_password"]):
+            record("sesion.desbloqueo_fallido", actor=request.user)
+            return Response({"password": ["La contraseña no es correcta."]}, status=status.HTTP_400_BAD_REQUEST)
+        return Response(status=status.HTTP_204_NO_CONTENT)

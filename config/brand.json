@@ -1,0 +1,28 @@
+{
+  "_comentario": "Fuente única de la marca visible. Cambia aquí el nombre y vuelve a ejecutar: python3 design/make_logo.py && node web/build.mjs",
+  "name": "Legado Digital",
+  "nameStatus": "provisional",
+  "nameNote": "Nombre de trabajo. No se ha comprobado disponibilidad de marca, dominio ni tiendas de aplicaciones.",
+  "wordmarkParts": ["Legado", "Digital"],
+  "slogan": "Tranquilidad para ti y para quienes te quieren",
+  "metaDescription": "Organiza tus cuentas, documentos e instrucciones y prepara lo importante para tus personas de confianza. Versión de demostración con datos ficticios.",
+  "lang": "es",
+  "wordmarkFont": {
+    "regularFile": "design/fonts/Inter-SemiBold.otf",
+    "fallbackFiles": ["/usr/share/fonts/opentype/inter/Inter-SemiBold.otf"],
+    "name": "Inter SemiBold",
+    "license": "SIL Open Font License 1.1 (https://openfontlicense.org)"
+  },
+  "colors": {
+    "crema": "#F7F3EC",
+    "superficie": "#FFFDF9",
+    "azul": "#2457EB",
+    "azulProfundo": "#17324D",
+    "terracota": "#C87960",
+    "terracotaTexto": "#A5543B",
+    "terracotaClaro": "#F3C2AE",
+    "azulClaro": "#C9D7FB",
+    "textoSecundario": "#4A5B6D",
+    "borde": "#E3DACB"
+  }
+}

@@ -1,0 +1,15 @@
+Texto extraído del PDF «proyecto app.pdf» (archivo del Proyecto «App ordenador»). Solo se han unido las líneas partidas de cada párrafo; el contenido no se ha modificado. Es el origen de los requisitos etiquetados [PDF] en SPEC.md.
+
+----
+
+Legado Digital: tranquilidad para ti y para quienes te quieren
+
+Gran parte de nuestra vida está en internet: fotografías, documentos, suscripciones y recuerdos que, cuando fallecemos, pueden resultar difíciles de localizar para nuestra familia. Legado Digital sería una aplicación web de escritorio que permitiría organizar esa información y dejar instrucciones claras, ayudando a quienes nos quieren en un momento especialmente delicado.
+
+El servicio tendría dos vías de acceso: las aseguradoras podrían incluirlo como una prestación dentro de sus pólizas, y los particulares podrían contratarlo directamente mediante una cuota anual asequible. Esta aportación permitiría sostener la conservación de los datos, el mantenimiento y la seguridad del servicio. Cada usuario mantendría el control de su contenido privado, sin que la aseguradora pudiera consultarlo.
+
+La aplicación permitiría crear un inventario digital, designar personas de confianza, preparar paquetes de documentos o mensajes para cada destinatario y realizar comprobaciones periódicas de actividad. Si el usuario dejara de responder, se activarían avisos y un proceso de revisión, sin entregar información únicamente por inactividad. Las instrucciones orientarían a los familiares, sin sustituir un testamento ni transferir bienes automáticamente.
+
+Se desarrollaría con React y TypeScript para la interfaz, Django para gestionar usuarios y permisos, y PostgreSQL como base de datos. Los documentos contarían con cifrado y un mecanismo definido de acceso para sus destinatarios. La gestión de contraseñas se apoyaría, de forma complementaria, en herramientas especializadas como Bitwarden.
+
+La interfaz tendría cuatro apartados: «Mi legado», «Personas de confianza», «Documentos» y «Actividad», con colores suaves y textos claros. La primera versión demostraría el funcionamiento con datos ficticios. También contemplaría la exportación de la información y condiciones transparentes sobre su conservación si el usuario dejara de pagar o el servicio cerrara.

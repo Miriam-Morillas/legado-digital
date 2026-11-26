@@ -1,0 +1,130 @@
+    <section class="hero" aria-labelledby="h-hero">
+      <div class="wrap hero__grid">
+        <div>
+          <p class="eyebrow">{{brand.name}} · versión de demostración</p>
+          <h1 id="h-hero">{{brand.slogan}}</h1>
+          <p class="lead">Gran parte de nuestra vida está en internet: fotografías, documentos, suscripciones y recuerdos. {{brand.name}} te ayuda a organizarlos y a dejar instrucciones claras para que tu familia sepa por dónde empezar.</p>
+          <p class="cta">
+            <a class="btn" href="#como-funciona">Ver cómo funciona</a>
+            <a class="btn btn--ghost" href="#descarga">Descarga de la demo</a>
+          </p>
+          <p class="demo-note" role="note"><strong>Demo en construcción.</strong> Usa datos ficticios. No hay cobros, ni correos reales, ni entregas por fallecimiento reales.</p>
+        </div>
+        <figure class="hero__art">
+          <img src="assets/symbol-color.svg" alt="" width="200" height="200">
+          <figcaption>Un archivo personal ordenado: cuentas, documentos e instrucciones, cada cosa para quien corresponde.</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section id="que-hace" class="section" aria-labelledby="h-que-hace">
+      <div class="wrap">
+        <h2 id="h-que-hace">Cuatro apartados para un plan claro</h2>
+        <p class="section__intro">Todo se gestiona dentro de la aplicación de escritorio. Esta web solo presenta el servicio y ofrece la descarga.</p>
+        <div class="grid">
+{{{cards.funciones}}}
+        </div>
+      </div>
+    </section>
+
+    <section id="como-funciona" class="section section--alt" aria-labelledby="h-como">
+      <div class="wrap">
+        <h2 id="h-como">Si un día dejas de responder</h2>
+        <p class="section__intro">{{{chip.revision}}} Así está diseñado el proceso. En la demo, la revisión y la entrega son simulaciones con datos ficticios.</p>
+        <ol class="steps">
+          <li><h3>Confirmaciones periódicas</h3><p>La aplicación te pide, con la frecuencia que elijas, que confirmes que todo está bien con un solo botón.</p></li>
+          <li><h3>Avisos</h3><p>Si no respondes, se generan avisos y se anotan en tu actividad. En esta fase no se comparte nada.</p></li>
+          <li><h3>Revisión</h3><p>Una persona autorizada revisa el caso con los datos mínimos. No ve tus documentos ni tus mensajes.</p></li>
+          <li><h3>Entrega controlada</h3><p>Solo tras una aprobación explícita, cada destinatario recibe únicamente el paquete que preparaste para él. Si confirmas actividad antes, el proceso se cancela.</p></li>
+        </ol>
+        <p class="callout"><strong>La inactividad, por sí sola, nunca entrega información.</strong></p>
+      </div>
+    </section>
+
+    <section id="limites" class="section" aria-labelledby="h-limites">
+      <div class="wrap">
+        <h2 id="h-limites">Lo que {{brand.name}} no es</h2>
+        <ul class="ticks">
+          <li>No sustituye un testamento ni transfiere bienes, cuentas o herencias de forma automática.</li>
+          <li>No ofrece asesoramiento jurídico. Las instrucciones orientan a tus familiares.</li>
+          <li>No guarda las contraseñas de tus otras cuentas. Para eso, usa un gestor especializado como Bitwarden o KeePassXC, de forma complementaria.</li>
+          <li>En esta demo no verifica fallecimientos reales ni entrega contenido a personas reales.</li>
+        </ul>
+      </div>
+    </section>
+
+    <section id="modalidades" class="section section--alt" aria-labelledby="h-modalidades">
+      <div class="wrap">
+        <h2 id="h-modalidades">Dos formas de acceder</h2>
+        <p class="section__intro">{{{chip.modalidades}}} Contratación y precios son una demostración: no hay tarifa aprobada ni cobros reales.</p>
+        <div class="grid grid--2">
+          <article class="card">
+            <h3>Particular</h3>
+            <p>Contratas el servicio directamente mediante una cuota anual, cuyo importe está por definir. Esa aportación serviría para sostener la conservación de los datos, el mantenimiento y la seguridad.</p>
+          </article>
+          <article class="card">
+            <h3>Incluido por una aseguradora</h3>
+            <p>Una aseguradora puede ofrecerlo como prestación de una póliza. Su representante ve únicamente información contractual mínima de su propia organización; nunca el contenido privado de los clientes.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="privacidad" class="section" aria-labelledby="h-privacidad">
+      <div class="wrap">
+        <h2 id="h-privacidad">Privacidad y seguridad, sin promesas absolutas</h2>
+        <p class="section__intro">Esto describe cómo está diseñada la demo. Cada punto indica su estado y solo se marcará como «Disponible en la demo» cuando se haya comprobado. No prometemos seguridad máxima ni validez jurídica. Más detalle en el <a href="privacidad.html">texto de privacidad de demostración</a>.</p>
+        <div class="grid">
+{{{cards.privacidad}}}
+        </div>
+      </div>
+    </section>
+
+    <section id="descarga" class="section section--alt" aria-labelledby="h-descarga">
+      <div class="wrap">
+        <h2 id="h-descarga">Descarga de la aplicación</h2>
+        <p class="section__intro">Una descarga solo se activa cuando existe un archivo real con su huella SHA-256. Mientras no exista, el botón permanece desactivado.</p>
+        <div class="grid grid--2">
+{{{downloads}}}
+        </div>
+        <div class="notes">
+          <p><strong>Necesitas un servidor accesible.</strong> La aplicación no incluye el servidor ni la base de datos: se conecta a un servidor de {{brand.name}} que debe estar en marcha y configurado.</p>
+          <p><strong>Comprueba la descarga.</strong> Calcula la huella del archivo y compárala con la mostrada arriba. En Windows (PowerShell): <code>Get-FileHash .\archivo -Algorithm SHA256</code>. En Linux: <code>sha256sum archivo</code>.</p>
+          <p><strong>Sin firma.</strong> Los instaladores de esta demo no están firmados, por lo que tu sistema puede mostrar un aviso al abrirlos.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="preguntas" class="section" aria-labelledby="h-preguntas">
+      <div class="wrap wrap--narrow">
+        <h2 id="h-preguntas">Preguntas frecuentes</h2>
+        <details>
+          <summary>¿Es un testamento?</summary>
+          <p>No. {{brand.name}} organiza información y deja instrucciones para tus personas de confianza. No sustituye un testamento ni transfiere bienes o cuentas.</p>
+        </details>
+        <details>
+          <summary>¿Qué pasa si dejo de responder a las confirmaciones?</summary>
+          <p>Se generan avisos y, más tarde, una revisión. Nunca se entrega información solo por inactividad: hace falta la aprobación explícita de una persona autorizada y, si confirmas actividad antes, el proceso se cancela.</p>
+        </details>
+        <details>
+          <summary>¿Puede mi aseguradora ver mis documentos?</summary>
+          <p>No. La aseguradora solo conoce información contractual mínima, como la referencia y el estado de activación. Esta separación se aplica con permisos en el servidor.</p>
+        </details>
+        <details>
+          <summary>¿Dónde gestiono mi legado?</summary>
+          <p>Solo dentro de la aplicación de escritorio para Windows y Linux. Esta web no tiene un panel para gestionarlo ni para registrarse como usuario del servicio.</p>
+        </details>
+        <details>
+          <summary>¿Guardáis las contraseñas de mis cuentas?</summary>
+          <p>No las pedimos. Puedes anotar instrucciones, como qué hacer con una cuenta, pero las contraseñas es mejor guardarlas en un gestor especializado, como Bitwarden (con acceso de emergencia) o KeePassXC (un archivo cifrado que guardas tú).</p>
+        </details>
+        <details>
+          <summary>¿Qué pasa si dejo de pagar o el servicio cierra?</summary>
+          <p>La propuesta de esta demo es no borrar nada automáticamente, avisar con antelación y permitir exportar tu información antes de cualquier borrado. Los plazos son propuestas de prueba; consulta el <a href="conservacion.html">texto de conservación</a>.</p>
+        </details>
+        <details>
+          <summary>¿Hay datos reales en la demo?</summary>
+          <p>No. Todas las identidades y contenidos son ficticios, y los pagos, los correos externos y la verificación y entrega por fallecimiento se simulan de forma explícita.</p>
+        </details>
+      </div>
+    </section>

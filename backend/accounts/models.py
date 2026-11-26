@@ -1,0 +1,83 @@
+"""Usuarios de Legado Digital: acceso con correo y un único rol por cuenta (SPEC §5)."""
+
+from django.contrib.auth.models import AbstractUser, BaseUserManager
+from django.db import models
+from django.db.models import Q
+
+
+def normalize_email(value: str) -> str:
+    """El correo se guarda en minúsculas y sin espacios: así es único sin distinguir mayúsculas."""
+    return (value or "").strip().lower()
+
+
+class UserManager(BaseUserManager):
+    use_in_migrations = True
+
+    def _create_user(self, email, password, **extra):
+        email = normalize_email(email)
+        if not email:
+            raise ValueError("El correo es obligatorio.")
+        user = self.model(email=email, **extra)
+        user.set_password(password)
+        user.save(using=self._db)
+        return user
+
+    def create_user(self, email, password=None, **extra):
+        extra.setdefault("is_staff", False)
+        extra.setdefault("is_superuser", False)
+        return self._create_user(email, password, **extra)
+
+    def create_superuser(self, email, password=None, **extra):
+        extra["is_staff"] = True
+        extra["is_superuser"] = True
+        return self._create_user(email, password, **extra)
+
+    def get_by_natural_key(self, email):
+        return self.get(email=normalize_email(email))
+
+
+class User(AbstractUser):
+    class Role(models.TextChoices):
+        TITULAR = "titular", "Titular"
+        REVISOR = "revisor", "Revisor"
+        ASEGURADORA = "aseguradora", "Representante de aseguradora"
+
+    username = None
+    first_name = None
+    last_name = None
+    email = models.EmailField("correo electrónico", max_length=254, unique=True)
+    display_name = models.CharField("nombre visible", max_length=80)
+    role = models.CharField("rol", max_length=20, choices=Role.choices, default=Role.TITULAR)
+    # Hash del código de recuperación (accounts/recovery.py); el código solo se muestra una vez.
+    recovery_code_hash = models.CharField(max_length=64, blank=True, default="")
+
+    USERNAME_FIELD = "email"
+    EMAIL_FIELD = "email"
+    REQUIRED_FIELDS = ["display_name"]
+
+    objects = UserManager()
+
+    class Meta:
+        verbose_name = "usuario"
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(role__in=["titular", "revisor", "aseguradora"]), name="accounts_user_role_valid"
+            ),
+        ]
+
+    def save(self, *args, **kwargs):
+        self.email = normalize_email(self.email)
+        super().save(*args, **kwargs)
+
+    def get_full_name(self) -> str:
+        return self.display_name
+
+    def get_short_name(self) -> str:
+        return self.display_name
+
+    @property
+    def is_titular(self) -> bool:
+        return self.role == self.Role.TITULAR
+
+    def __str__(self) -> str:
+        return f"{self.display_name} ({self.role})"

@@ -1,0 +1,110 @@
+# Construcción y prueba de los instaladores en máquinas nativas (SPEC T-10).
+# Se lanza a mano (Actions → «Instaladores» → Run workflow) o al publicar una etiqueta v*.
+# No publica nada: deja los instaladores y sus SHA-256 como artefactos del trabajo.
+# Mientras no se ejecute aquí, no cuenta como instalador probado (CLAUDE.md, regla 10).
+name: Instaladores
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+env:
+  PNPM_VERSION: "12.21.0"
+  NODE_VERSION: "24"
+  PYTHON_VERSION: "3.13"
+
+jobs:
+  backend:
+    name: Backend (pytest)
+    runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: postgres:17.7-bookworm
+        env: { POSTGRES_DB: legado, POSTGRES_USER: legado, POSTGRES_PASSWORD: legado }
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U legado" --health-interval 2s --health-retries 30
+    defaults: { run: { working-directory: backend } }
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-python@v5
+        with: { python-version: "${{ env.PYTHON_VERSION }}" }
+      - run: python -m pip install --require-hashes --only-binary :all: -r requirements.lock
+      - run: python manage.py check
+      - run: python -m pytest -q
+
+  windows:
+    name: Instalador de Windows
+    runs-on: windows-2025
+    defaults: { run: { working-directory: desktop } }
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v4
+        with: { node-version: "${{ env.NODE_VERSION }}" }
+      - run: npm install -g pnpm@${{ env.PNPM_VERSION }}
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm run typecheck
+      - run: pnpm test
+      - run: pnpm run dist:win
+      - name: SHA-256
+        shell: pwsh
+        run: Get-FileHash release\*.exe | ForEach-Object { "$($_.Hash.ToLower())  $(Split-Path $_.Path -Leaf)" } | Tee-Object release\SHA256SUMS-windows.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: instalador-windows
+          path: |
+            desktop/release/*.exe
+            desktop/release/SHA256SUMS-windows.txt
+          if-no-files-found: error
+
+  linux:
+    name: Paquetes de Linux (.deb y AppImage)
+    runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: postgres:17.7-bookworm
+        env: { POSTGRES_DB: legado, POSTGRES_USER: legado, POSTGRES_PASSWORD: legado }
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U legado" --health-interval 2s --health-retries 30
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-python@v5
+        with: { python-version: "${{ env.PYTHON_VERSION }}" }
+      - uses: actions/setup-node@v4
+        with: { node-version: "${{ env.NODE_VERSION }}" }
+      - run: sudo apt-get update && sudo apt-get install -y xvfb
+      - name: Backend para la prueba del paquete
+        working-directory: backend
+        run: |
+          python -m venv .venv
+          .venv/bin/python -m pip install --require-hashes --only-binary :all: -r requirements.lock
+          .venv/bin/python manage.py migrate --noinput
+      - run: npm install -g pnpm@${{ env.PNPM_VERSION }}
+      - working-directory: desktop
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm run typecheck
+          pnpm test
+          pnpm run dist:linux
+      - name: Instalar el .deb (con su perfil de AppArmor) y abrirlo con un usuario normal
+        working-directory: desktop
+        run: |
+          sudo apt-get install -y ./release/*.deb
+          xvfb-run -a node tests/e2e/packaged.e2e.mjs "/opt/Legado Digital/legado-digital-desktop"
+      - name: SHA-256
+        working-directory: desktop/release
+        run: sha256sum *.deb *.AppImage | tee SHA256SUMS-linux.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: paquetes-linux
+          path: |
+            desktop/release/*.deb
+            desktop/release/*.AppImage
+            desktop/release/SHA256SUMS-linux.txt
+          if-no-files-found: error

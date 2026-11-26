@@ -1,0 +1,317 @@
+{
+  "version": "2026-11-25",
+  "checked_at": "2026-11-25",
+  "scope": "España. Orientación general tras un fallecimiento y sobre cuentas digitales.",
+  "disclaimer": "Orientación general preparada con fuentes oficiales, no asesoramiento jurídico. Comprueba siempre la página oficial enlazada: puede haber cambiado. Herencias con desacuerdos, situaciones internacionales o dudas sobre derechos concretos: consulta a una notaría, a la abogacía o al organismo competente.",
+  "start": "inicio",
+  "nodes": {
+    "inicio": {
+      "question": "¿En qué te podemos orientar?",
+      "options": [
+        {
+          "label": "Acaba de fallecer alguien: por dónde empezar",
+          "next": "plan:primeros"
+        },
+        {
+          "label": "Certificados oficiales",
+          "next": "certificados"
+        },
+        {
+          "label": "Ayudas de la Seguridad Social",
+          "next": "prestaciones"
+        },
+        {
+          "label": "La herencia y su impuesto",
+          "next": "topic:impuesto_sucesiones"
+        },
+        {
+          "label": "Sus cuentas y servicios digitales",
+          "next": "digital"
+        }
+      ]
+    },
+    "certificados": {
+      "question": "¿Qué certificado necesitas?",
+      "options": [
+        {
+          "label": "De defunción (acredita el fallecimiento)",
+          "next": "topic:defuncion"
+        },
+        {
+          "label": "De últimas voluntades (si hizo testamento y ante qué notaría)",
+          "next": "topic:ultimas_voluntades"
+        },
+        {
+          "label": "De seguros de vida o de decesos a su nombre",
+          "next": "topic:seguros"
+        }
+      ]
+    },
+    "prestaciones": {
+      "question": "¿Qué quieres consultar?",
+      "options": [
+        {
+          "label": "Ayuda para los gastos del sepelio",
+          "next": "topic:auxilio_defuncion"
+        },
+        {
+          "label": "Pensiones de viudedad, orfandad y en favor de familiares",
+          "next": "topic:muerte_supervivencia"
+        }
+      ]
+    },
+    "digital": {
+      "question": "¿De qué servicio se trata?",
+      "options": [
+        {
+          "label": "Google (Gmail, Drive, Fotos…)",
+          "next": "topic:google"
+        },
+        {
+          "label": "Apple (iCloud, iPhone…)",
+          "next": "topic:apple"
+        },
+        {
+          "label": "Microsoft (Outlook, OneDrive…)",
+          "next": "topic:microsoft"
+        },
+        {
+          "label": "Otro servicio",
+          "next": "topic:otros_servicios"
+        },
+        {
+          "label": "Dejó un plan en Legado Digital",
+          "next": "topic:legado_digital"
+        }
+      ]
+    }
+  },
+  "plans": {
+    "primeros": {
+      "title": "Por dónde empezar",
+      "intro": "Un orden razonable para los primeros trámites. Ve de uno en uno: no hace falta hacerlo todo a la vez.",
+      "topics": [
+        "defuncion",
+        "ultimas_voluntades",
+        "seguros",
+        "auxilio_defuncion",
+        "muerte_supervivencia",
+        "impuesto_sucesiones"
+      ]
+    }
+  },
+  "topics": {
+    "defuncion": {
+      "title": "Pedir el certificado de defunción",
+      "next_step": "Solicita el certificado al Registro Civil, por internet (con o sin Cl@ve) o de forma presencial o por correo.",
+      "purpose": "Acredita el fallecimiento y la fecha y el lugar en que se produjo. Te lo pedirán en casi todos los demás trámites.",
+      "needs": [
+        "Los datos de la persona fallecida.",
+        "Para la vía con Cl@ve, tu identificación electrónica."
+      ],
+      "where": [
+        {
+          "label": "Ministerio de Justicia: certificado de defunción",
+          "url": "https://www.mjusticia.gob.es/es/ciudadania/tramites/certificado-defuncion"
+        }
+      ],
+      "deadline": null,
+      "source": {
+        "name": "Ministerio de Justicia",
+        "url": "https://www.mjusticia.gob.es/es/ciudadania/tramites/certificado-defuncion"
+      }
+    },
+    "ultimas_voluntades": {
+      "title": "Pedir el certificado de últimas voluntades",
+      "next_step": "Solicita el certificado de actos de última voluntad, por internet o de forma presencial o por correo. La página oficial indica los requisitos y el formulario 790.",
+      "purpose": "Acredita si la persona hizo testamento y ante qué notaría. Según el Ministerio, se necesita para cualquier acto sucesorio.",
+      "needs": [
+        "Lo que indique la página oficial para tu vía de solicitud.",
+        "El formulario 790 que ofrece esa página."
+      ],
+      "where": [
+        {
+          "label": "Ministerio de Justicia: certificado de actos de última voluntad",
+          "url": "https://www.mjusticia.gob.es/es/ciudadania/tramites/certificado-actos-ultima"
+        }
+      ],
+      "deadline": null,
+      "source": {
+        "name": "Ministerio de Justicia",
+        "url": "https://www.mjusticia.gob.es/es/ciudadania/tramites/certificado-actos-ultima"
+      }
+    },
+    "seguros": {
+      "title": "Saber si tenía seguros con cobertura de fallecimiento",
+      "next_step": "Solicita el certificado de contratos de seguros de cobertura de fallecimiento.",
+      "purpose": "Indica los seguros vigentes en los que figuraba como asegurada y con qué aseguradora; si no hay ninguno, lo dice expresamente.",
+      "needs": [
+        "Lo que indique la página oficial para tu vía de solicitud.",
+        "El formulario 790 que ofrece esa página."
+      ],
+      "where": [
+        {
+          "label": "Ministerio de Justicia: certificado de contratos de seguros",
+          "url": "https://www.mjusticia.gob.es/es/ciudadania/tramites/certificado-contratos-seguros"
+        }
+      ],
+      "deadline": "Según el Ministerio, los datos están disponibles en el registro durante 5 años desde la fecha de la defunción.",
+      "source": {
+        "name": "Ministerio de Justicia",
+        "url": "https://www.mjusticia.gob.es/es/ciudadania/tramites/certificado-contratos-seguros"
+      }
+    },
+    "auxilio_defuncion": {
+      "title": "Pedir el auxilio por defunción",
+      "next_step": "Consulta los requisitos y presenta la solicitud a la Seguridad Social.",
+      "purpose": "Una ayuda de 46,50 € para quien haya pagado los gastos del sepelio, si la persona fallecida cumplía los requisitos (por ejemplo, estar de alta o ser pensionista de jubilación o incapacidad permanente).",
+      "needs": [
+        "Tu DNI, pasaporte o NIE.",
+        "El certificado del acta de defunción.",
+        "El libro de familia o certificados de parentesco, si sois familia.",
+        "Si no hay parentesco ni convivencia, el justificante de haber pagado el sepelio."
+      ],
+      "where": [
+        {
+          "label": "Seguridad Social: auxilio por defunción",
+          "url": "https://www.seg-social.es/wps/portal/wss/internet/Trabajadores/PrestacionesPensionesTrabajadores/10964/10966/28558"
+        }
+      ],
+      "deadline": null,
+      "source": {
+        "name": "Seguridad Social",
+        "url": "https://www.seg-social.es/wps/portal/wss/internet/Trabajadores/PrestacionesPensionesTrabajadores/10964/10966/28558"
+      }
+    },
+    "muerte_supervivencia": {
+      "title": "Consultar las pensiones por fallecimiento",
+      "next_step": "Revisa cuáles podrían corresponderte y sus requisitos en la página de la Seguridad Social.",
+      "purpose": "En el régimen general existen, entre otras, la pensión de viudedad, la prestación temporal de viudedad, la pensión de orfandad y la pensión y el subsidio en favor de familiares.",
+      "needs": [
+        "Depende de cada prestación: la página de cada una detalla requisitos y documentos."
+      ],
+      "where": [
+        {
+          "label": "Seguridad Social: muerte y supervivencia (régimen general)",
+          "url": "https://www.seg-social.es/wps/portal/wss/internet/Trabajadores/PrestacionesPensionesTrabajadores/10964/10966"
+        }
+      ],
+      "deadline": null,
+      "source": {
+        "name": "Seguridad Social",
+        "url": "https://www.seg-social.es/wps/portal/wss/internet/Trabajadores/PrestacionesPensionesTrabajadores/10964/10966"
+      }
+    },
+    "impuesto_sucesiones": {
+      "title": "Informarte del impuesto de sucesiones",
+      "next_step": "Averigua qué administración lo gestiona en tu caso y consulta allí el plazo y la forma de presentarlo.",
+      "purpose": "Si la persona fallecida y quien hereda residían en España, según la Agencia Tributaria lo gestiona la comunidad autónoma de residencia de la persona fallecida. Los seguros de vida tienen reglas propias.",
+      "needs": [
+        "Lo que indique la administración competente (la página de la Agencia Tributaria te dice cuál es)."
+      ],
+      "where": [
+        {
+          "label": "Agencia Tributaria: impuesto sobre sucesiones y donaciones",
+          "url": "https://sede.agenciatributaria.gob.es/Sede/impuestos-tasas/impuesto-sobre-sucesiones-donaciones.html"
+        },
+        {
+          "label": "Agencia Tributaria: qué administración es competente",
+          "url": "https://sede.agenciatributaria.gob.es/Sede/todas-gestiones/impuestos-tasas/impuesto-sobre-sucesiones-donaciones/modelo-650-impue_____iones-autoliquidacion-adquisicion-causa_/cuadro-delimitacion-competencias.html"
+        }
+      ],
+      "deadline": null,
+      "source": {
+        "name": "Agencia Tributaria",
+        "url": "https://sede.agenciatributaria.gob.es/Sede/impuestos-tasas/impuesto-sobre-sucesiones-donaciones.html"
+      }
+    },
+    "google": {
+      "title": "La cuenta de Google de una persona fallecida",
+      "next_step": "Envía la solicitud desde la página de Google: puedes pedir cerrar la cuenta, obtener datos o solicitar fondos de la cuenta.",
+      "purpose": "Google trabaja con familiares cercanos y representantes. Decide tras revisar cada solicitud y no facilita contraseñas. Si la persona configuró el «Administrador de cuentas inactivas», sus contactos de confianza recibirán los datos que eligió.",
+      "needs": [
+        "Lo que pida el formulario de Google para cada tipo de solicitud."
+      ],
+      "where": [
+        {
+          "label": "Google: solicitud sobre la cuenta de un usuario fallecido",
+          "url": "https://support.google.com/accounts/troubleshooter/6357590?hl=es"
+        },
+        {
+          "label": "Google: Administrador de cuentas inactivas",
+          "url": "https://support.google.com/accounts/answer/3036546?hl=es"
+        }
+      ],
+      "deadline": null,
+      "source": {
+        "name": "Ayuda de Cuenta de Google",
+        "url": "https://support.google.com/accounts/troubleshooter/6357590?hl=es"
+      }
+    },
+    "apple": {
+      "title": "La cuenta de Apple de una persona fallecida",
+      "next_step": "Si te eligió como «representante digital», solicita el acceso con la clave que te dio y el certificado de defunción.",
+      "purpose": "El representante digital puede acceder a determinados datos de la cuenta (no a compras como películas o música, ni al llavero de iCloud). Según Apple, el acceso dura tres años desde que aprueba la primera solicitud.",
+      "needs": [
+        "La clave de acceso que creó la persona al elegirte.",
+        "El certificado de defunción."
+      ],
+      "where": [
+        {
+          "label": "Apple: solicitar acceso como representante digital",
+          "url": "https://support.apple.com/es-es/102678"
+        },
+        {
+          "label": "Apple: qué es un representante digital",
+          "url": "https://support.apple.com/es-es/102631"
+        }
+      ],
+      "deadline": "Acceso durante tres años desde que Apple aprueba la primera solicitud.",
+      "source": {
+        "name": "Soporte técnico de Apple",
+        "url": "https://support.apple.com/es-es/102678"
+      }
+    },
+    "microsoft": {
+      "title": "La cuenta de Microsoft de una persona fallecida",
+      "next_step": "No hace falta comunicar el fallecimiento a Microsoft. Si conoces los datos de acceso, puedes cerrar la cuenta; si no, se cierra sola tras dos años sin actividad.",
+      "purpose": "Según Microsoft, sin acceso, Outlook.com y OneDrive se bloquean al año y su contenido se borra poco después. Para obtener el contenido, Microsoft exige normalmente una orden judicial válida.",
+      "needs": [
+        "Nada para el cierre automático. Para el contenido, lo que indique la página (por lo general, una orden judicial)."
+      ],
+      "where": [
+        {
+          "label": "Microsoft: servicios de una persona fallecida (página en inglés)",
+          "url": "https://support.microsoft.com/accounts-billing/manage/accessing-outlook-com-onedrive-and-other-microsoft-services-when-someone-has-died"
+        }
+      ],
+      "deadline": "Cierre automático tras dos años sin actividad; Outlook.com y OneDrive se bloquean tras un año sin acceso.",
+      "source": {
+        "name": "Soporte de Microsoft",
+        "url": "https://support.microsoft.com/accounts-billing/manage/accessing-outlook-com-onedrive-and-other-microsoft-services-when-someone-has-died"
+      }
+    },
+    "otros_servicios": {
+      "title": "Otras cuentas y servicios",
+      "next_step": "Busca en el centro de ayuda oficial del servicio «cuenta de una persona fallecida» y sigue su procedimiento.",
+      "purpose": "Muchas redes sociales permiten convertir el perfil en conmemorativo o pedir su eliminación; bancos y suministros tienen sus propios trámites. No hemos podido comprobar aquí las páginas de todos los servicios, así que no damos detalles que no estén confirmados.",
+      "needs": [
+        "Lo que indique cada servicio en su centro de ayuda."
+      ],
+      "where": [],
+      "deadline": null,
+      "source": null
+    },
+    "legado_digital": {
+      "title": "Si dejó un plan en Legado Digital",
+      "next_step": "No tienes que hacer nada para activarlo. Si no responde a las comprobaciones, hay avisos y una persona revisa el caso; solo si lo aprueba, cada destinatario recibe su paquete con un código.",
+      "purpose": "Esta orientación no da acceso a ningún legado ni acelera la revisión. En esta demo, la revisión y la entrega son simulaciones con datos ficticios.",
+      "needs": [
+        "Una cuenta en la app con el correo al que te invitó, y haber aceptado la invitación."
+      ],
+      "where": [],
+      "deadline": null,
+      "source": null
+    }
+  }
+}

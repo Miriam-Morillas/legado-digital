@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="{{brand.lang}}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta name="color-scheme" content="light">
+  <meta name="description" content="{{brand.metaDescription}}">
+  <title>{{title}}</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="favicon.ico" sizes="any">
+  <link rel="stylesheet" href="tokens.css">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip" href="#contenido">Saltar al contenido</a>
+  <header class="site-header">
+    <div class="wrap site-header__bar">
+      <a class="brand" href="index.html" aria-label="{{brand.name}}, inicio">
+        <img src="assets/logo-horizontal.svg" alt="{{brand.name}}" height="40">
+      </a>
+      <nav aria-label="Principal">
+        <ul class="nav">
+          <li><a href="index.html#que-hace">Qué hace</a></li>
+          <li><a href="index.html#como-funciona">Cómo funciona</a></li>
+          <li><a href="index.html#modalidades">Modalidades</a></li>
+          <li><a href="index.html#privacidad">Privacidad</a></li>
+          <li><a href="index.html#descarga">Descarga</a></li>
+          <li><a href="index.html#preguntas">Preguntas</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id="contenido" tabindex="-1">
+{{{content}}}
+  </main>
+
+  <footer class="site-footer on-dark">
+    <div class="wrap site-footer__grid">
+      <div>
+        <p class="site-footer__name">{{brand.name}}</p>
+        <p>{{brand.nameNote}}</p>
+        <p>Versión de demostración con datos ficticios. No es un servicio contratable ni sustituye un testamento.</p>
+      </div>
+      <nav aria-label="Textos de demostración">
+        <p class="site-footer__title">Textos de demostración</p>
+        <ul>
+          <li><a href="privacidad.html">Privacidad</a></li>
+          <li><a href="condiciones.html">Condiciones</a></li>
+          <li><a href="conservacion.html">Conservación y salida del servicio</a></li>
+        </ul>
+      </nav>
+    </div>
+  </footer>
+</body>
+</html>

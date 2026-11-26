@@ -1,0 +1,401 @@
+import { useEffect, useRef, useState, type FormEvent } from "react";
+
+import type { ApiError, Persistence, User } from "../shared/types";
+import { useMode } from "./mode";
+import { ErrorBox, Field, getBridge } from "./ui";
+
+type Mode = "login" | "register" | "forgot" | "reset" | "recover" | "code";
+
+export function AuthScreen({ persistence, onSignedIn }: { persistence: Persistence; onSignedIn: (user: User) => void }) {
+  const [mode, setMode] = useState<Mode>("login");
+  const [notice, setNotice] = useState<string | null>(null);
+  const appMode = useMode();
+  // Código de recuperación recién emitido (al registrarse o al recuperar): se enseña una sola vez.
+  const [issued, setIssued] = useState<{ code: string; then: () => void } | null>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
+
+  const go = (next: Mode, message: string | null = null) => {
+    setNotice(message);
+    setMode(next);
+  };
+  useEffect(() => heading.current?.focus(), [mode]);
+
+  const titles: Record<Mode, string> = {
+    login: "Iniciar sesión",
+    register: "Crear una cuenta",
+    forgot: "Recuperar la contraseña",
+    reset: "Escribir el código de recuperación",
+    recover: "Recuperar tu cuenta",
+    code: "Guarda tu código de recuperación",
+  };
+
+  return (
+    <main className="content content--narrow" id="contenido">
+      <h1 ref={heading} tabIndex={-1}>
+        {titles[mode]}
+      </h1>
+      {(mode === "login" || mode === "register") && (
+        <nav className="tabs" aria-label="Acceso">
+          <button type="button" className="tab" aria-current={mode === "login" ? "page" : undefined} onClick={() => go("login")}>
+            Ya tengo cuenta
+          </button>
+          <button type="button" className="tab" aria-current={mode === "register" ? "page" : undefined} onClick={() => go("register")}>
+            Soy nuevo
+          </button>
+        </nav>
+      )}
+      {notice && (
+        <div className="notice notice--ok" role="status">
+          <p>{notice}</p>
+        </div>
+      )}
+      {persistence === "memory_only" && (
+        <div className="notice" role="note">
+          <p>
+            Este equipo no tiene un almacén seguro de contraseñas disponible, así que la app no recordará tu sesión al
+            cerrarla (no la guarda sin cifrar). Tendrás que volver a entrar cada vez.
+          </p>
+        </div>
+      )}
+
+      {mode === "login" && <LoginForm onSignedIn={onSignedIn} onForgot={() => go(appMode === "real" ? "recover" : "forgot")} />}
+      {mode === "register" && (
+        <RegisterForm
+          onRegistered={(user, code) => {
+            if (!code) return onSignedIn(user);
+            setIssued({ code, then: () => onSignedIn(user) });
+            go("code");
+          }}
+        />
+      )}
+      {mode === "code" && issued && <RecoveryCodePanel code={issued.code} onContinue={issued.then} />}
+      {mode === "recover" && (
+        <RecoverForm
+          onRecovered={(detail, code) => {
+            setIssued({ code, then: () => go("login", "Contraseña cambiada. Ya puedes entrar con la nueva.") });
+            go("code", detail);
+          }}
+          onBack={() => go("login")}
+        />
+      )}
+      {mode === "forgot" && (
+        <ForgotForm
+          onSent={(message) => go("reset", message)}
+          onHaveCode={() => go("reset")}
+          onRecoveryCode={() => go("recover")}
+          onBack={() => go("login")}
+        />
+      )}
+      {mode === "reset" && <ResetForm onDone={(message) => go("login", message)} onBack={() => go("forgot")} />}
+    </main>
+  );
+}
+
+function useSubmit() {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<ApiError | null>(null);
+  const run = async (fn: () => Promise<void>) => {
+    setBusy(true);
+    setError(null);
+    try {
+      await fn();
+    } finally {
+      setBusy(false);
+    }
+  };
+  return { busy, error, setError, run };
+}
+
+function LoginForm({ onSignedIn, onForgot }: { onSignedIn: (u: User) => void; onForgot: () => void }) {
+  const appMode = useMode();
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const { busy, error, setError, run } = useSubmit();
+
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    void run(async () => {
+      const r = await getBridge().login(email, password);
+      if (r.ok) onSignedIn(r.data);
+      else setError(r.error);
+    });
+  };
+
+  return (
+    <form className="form card" onSubmit={submit} noValidate aria-busy={busy}>
+      <ErrorBox error={error} />
+      <Field label="Correo electrónico" required errors={error?.fields?.email}>
+        {(a) => <input {...a} type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} />}
+      </Field>
+      <Field label="Contraseña" required errors={error?.fields?.password}>
+        {(a) => (
+          <input {...a} type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
+        )}
+      </Field>
+      <div className="actions">
+        <button type="submit" className="btn" disabled={busy}>
+          {busy ? "Entrando…" : "Entrar"}
+        </button>
+        <button type="button" className="btn btn--link" onClick={onForgot}>
+          He olvidado mi contraseña
+        </button>
+      </div>
+      {appMode === "demo" && (
+      <details className="demo-help">
+        <summary>¿Cuentas de prueba?</summary>
+        <p>
+          El servidor de la demo puede crear cuentas ficticias con <code>python manage.py seed_demo</code> (por ejemplo,{" "}
+          <code>ana@demo.legado.test</code>). La contraseña común queda en <code>backend/var/cuentas-demo.txt</code>, en el
+          equipo del servidor.
+        </p>
+      </details>
+      )}
+    </form>
+  );
+}
+
+function RegisterForm({ onRegistered }: { onRegistered: (u: User, recoveryCode: string) => void }) {
+  const appMode = useMode();
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [repeat, setRepeat] = useState("");
+  const { busy, error, setError, run } = useSubmit();
+
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    if (password !== repeat) {
+      setError({ kind: "validation", message: "Revisa los campos marcados.", fields: { repeat: ["Las contraseñas no coinciden."] } });
+      return;
+    }
+    void run(async () => {
+      const r = await getBridge().register(email, name, password);
+      if (r.ok) onRegistered(r.data.user, r.data.recoveryCode);
+      else setError(r.error);
+    });
+  };
+
+  return (
+    <form className="form card" onSubmit={submit} noValidate aria-busy={busy}>
+      <p className="hint">
+        {appMode === "demo"
+          ? "Usa datos ficticios: es una demo. Las cuentas nuevas son de titular, para preparar tu propio legado."
+          : "Crea tu cuenta para preparar tu legado digital. Al terminar te daremos un código de recuperación: guárdalo bien."}
+      </p>
+      <ErrorBox error={error && !error.fields ? error : null} />
+      <Field label="Nombre visible" required errors={error?.fields?.display_name}>
+        {(a) => <input {...a} autoComplete="nickname" maxLength={80} value={name} onChange={(e) => setName(e.target.value)} />}
+      </Field>
+      <Field label="Correo electrónico" required errors={error?.fields?.email}>
+        {(a) => <input {...a} type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />}
+      </Field>
+      <Field
+        label="Contraseña"
+        required
+        help="Al menos 12 caracteres. Evita contraseñas habituales o parecidas a tu nombre o correo."
+        errors={error?.fields?.password}
+      >
+        {(a) => <input {...a} type="password" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} />}
+      </Field>
+      <Field label="Repite la contraseña" required errors={error?.fields?.repeat}>
+        {(a) => <input {...a} type="password" autoComplete="new-password" value={repeat} onChange={(e) => setRepeat(e.target.value)} />}
+      </Field>
+      <div className="actions">
+        <button type="submit" className="btn" disabled={busy}>
+          {busy ? "Creando la cuenta…" : "Crear cuenta"}
+        </button>
+      </div>
+    </form>
+  );
+}
+
+function ForgotForm(props: { onSent: (message: string) => void; onHaveCode: () => void; onRecoveryCode: () => void; onBack: () => void }) {
+  const [email, setEmail] = useState("");
+  const { busy, error, setError, run } = useSubmit();
+
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    void run(async () => {
+      const r = await getBridge().requestPasswordReset(email);
+      if (r.ok) props.onSent(r.data);
+      else setError(r.error);
+    });
+  };
+
+  return (
+    <form className="form card" onSubmit={submit} noValidate aria-busy={busy}>
+      <p>
+        Te enviaremos un código para elegir una contraseña nueva. En esta demo no se envían correos por internet: el
+        mensaje queda en el buzón de desarrollo del servidor (la carpeta <code>backend/var/correo-desarrollo</code>).
+      </p>
+      <ErrorBox error={error && !error.fields ? error : null} />
+      <Field label="Correo de tu cuenta" required errors={error?.fields?.email}>
+        {(a) => <input {...a} type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} />}
+      </Field>
+      <div className="actions">
+        <button type="submit" className="btn" disabled={busy}>
+          {busy ? "Enviando…" : "Enviar el código"}
+        </button>
+        <button type="button" className="btn btn--link" onClick={props.onHaveCode}>
+          Ya tengo un código
+        </button>
+        <button type="button" className="btn btn--link" onClick={props.onRecoveryCode}>
+          Usar mi código de recuperación
+        </button>
+        <button type="button" className="btn btn--link" onClick={props.onBack}>
+          Volver a iniciar sesión
+        </button>
+      </div>
+    </form>
+  );
+}
+
+function ResetForm({ onDone, onBack }: { onDone: (message: string) => void; onBack: () => void }) {
+  const [code, setCode] = useState("");
+  const [password, setPassword] = useState("");
+  const [repeat, setRepeat] = useState("");
+  const { busy, error, setError, run } = useSubmit();
+
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    if (password !== repeat) {
+      setError({ kind: "validation", message: "Revisa los campos marcados.", fields: { repeat: ["Las contraseñas no coinciden."] } });
+      return;
+    }
+    void run(async () => {
+      const r = await getBridge().confirmPasswordReset(code, password);
+      if (r.ok) onDone(r.data);
+      else setError(r.error);
+    });
+  };
+
+  return (
+    <form className="form card" onSubmit={submit} noValidate aria-busy={busy}>
+      <ErrorBox error={error && !error.fields ? error : null} />
+      <Field label="Código de recuperación" required help="Cópialo tal cual del mensaje. Caduca en una hora." errors={error?.fields?.code}>
+        {(a) => <input {...a} autoComplete="one-time-code" spellCheck={false} value={code} onChange={(e) => setCode(e.target.value)} />}
+      </Field>
+      <Field label="Contraseña nueva" required help="Al menos 12 caracteres." errors={error?.fields?.new_password}>
+        {(a) => <input {...a} type="password" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} />}
+      </Field>
+      <Field label="Repite la contraseña nueva" required errors={error?.fields?.repeat}>
+        {(a) => <input {...a} type="password" autoComplete="new-password" value={repeat} onChange={(e) => setRepeat(e.target.value)} />}
+      </Field>
+      <div className="actions">
+        <button type="submit" className="btn" disabled={busy}>
+          {busy ? "Guardando…" : "Cambiar la contraseña"}
+        </button>
+        <button type="button" className="btn btn--link" onClick={onBack}>
+          Pedir otro código
+        </button>
+      </div>
+    </form>
+  );
+}
+
+/** Muestra el código de recuperación una sola vez y no deja seguir hasta confirmar que se ha guardado. */
+function RecoveryCodePanel({ code, onContinue }: { code: string; onContinue: () => void }) {
+  const [saved, setSaved] = useState(false);
+  const [status, setStatus] = useState("");
+
+  const saveTxt = async () => {
+    const text =
+      `Código de recuperación de Legado Digital\n\n${code}\n\n` +
+      "Sirve para elegir una contraseña nueva si olvidas la tuya. Guárdalo en un gestor de contraseñas (Bitwarden, KeePassXC…) o en papel, y borra este archivo después.\n";
+    const r = await getBridge().saveTextFile("codigo-recuperacion-legado-digital", text);
+    setStatus(
+      r.ok
+        ? r.data.saved
+          ? "Guardado. Muévelo a un lugar seguro y borra el archivo después."
+          : "No se ha guardado."
+        : `No se ha podido guardar: ${r.error.message}`,
+    );
+  };
+
+  return (
+    <div className="card recovery" data-testid="recovery-code">
+      <p>
+        Si un día olvidas tu contraseña, este código te permitirá elegir una nueva. <strong>Solo se muestra ahora</strong>: no
+        se envía por correo y nadie, tampoco el servicio, puede volver a verlo.
+      </p>
+      <p className="recovery__code">
+        <span className="sr-only">Tu código de recuperación: </span>
+        <code>{code}</code>
+      </p>
+      <ul>
+        <li>Guárdalo en tu gestor de contraseñas (Bitwarden, KeePassXC…) o apúntalo en papel en un lugar seguro.</li>
+        <li>No lo compartas: con él y tu correo se puede cambiar tu contraseña.</li>
+        <li>Si lo pierdes, puedes generar uno nuevo en «Mi cuenta» mientras recuerdes tu contraseña. En «Ayuda» se explica qué hacer si pierdes las dos cosas.</li>
+      </ul>
+      <p className="sr-status" role="status" aria-live="polite">
+        {status}
+      </p>
+      <div className="actions">
+        <button type="button" className="btn btn--secondary" onClick={() => void saveTxt()}>
+          Guardar como .txt
+        </button>
+      </div>
+      <label className="check">
+        <input type="checkbox" checked={saved} onChange={(e) => setSaved(e.target.checked)} /> Lo he guardado en un lugar seguro
+      </label>
+      <div className="actions">
+        <button type="button" className="btn" disabled={!saved} onClick={onContinue}>
+          Continuar
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function RecoverForm({ onRecovered, onBack }: { onRecovered: (detail: string, code: string) => void; onBack: () => void }) {
+  const [email, setEmail] = useState("");
+  const [code, setCode] = useState("");
+  const [password, setPassword] = useState("");
+  const [repeat, setRepeat] = useState("");
+  const { busy, error, setError, run } = useSubmit();
+
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    if (password !== repeat) {
+      setError({ kind: "validation", message: "Revisa los campos marcados.", fields: { repeat: ["Las contraseñas no coinciden."] } });
+      return;
+    }
+    void run(async () => {
+      const r = await getBridge().recoverWithCode(email, code, password);
+      if (r.ok) onRecovered(r.data.detail, r.data.recoveryCode);
+      else setError(r.error);
+    });
+  };
+
+  return (
+    <form className="form card" onSubmit={submit} noValidate aria-busy={busy}>
+      <p>Usa el código de recuperación que guardaste al crear la cuenta. Después recibirás uno nuevo.</p>
+      <ErrorBox error={error && !error.fields ? error : null} />
+      <Field label="Correo de tu cuenta" required errors={error?.fields?.email}>
+        {(a) => <input {...a} type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} />}
+      </Field>
+      <Field
+        label="Código de recuperación"
+        required
+        help="Por ejemplo: ABCDE-FGHJK-MNPQR-STUVW. Da igual mayúsculas, minúsculas o guiones."
+        errors={error?.fields?.recovery_code}
+      >
+        {(a) => <input {...a} autoComplete="off" spellCheck={false} value={code} onChange={(e) => setCode(e.target.value)} />}
+      </Field>
+      <Field label="Contraseña nueva" required help="Al menos 12 caracteres." errors={error?.fields?.new_password}>
+        {(a) => <input {...a} type="password" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} />}
+      </Field>
+      <Field label="Repite la contraseña nueva" required errors={error?.fields?.repeat}>
+        {(a) => <input {...a} type="password" autoComplete="new-password" value={repeat} onChange={(e) => setRepeat(e.target.value)} />}
+      </Field>
+      <div className="actions">
+        <button type="submit" className="btn" disabled={busy}>
+          {busy ? "Comprobando…" : "Cambiar la contraseña"}
+        </button>
+        <button type="button" className="btn btn--link" onClick={onBack}>
+          Volver a iniciar sesión
+        </button>
+      </div>
+    </form>
+  );
+}

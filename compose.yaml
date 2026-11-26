@@ -1,0 +1,109 @@
+# Arranque conjunto de la demo (SPEC T-07): PostgreSQL, backend, planificador y buzón de desarrollo.
+# Solo desarrollo y demostración: contraseña de base de datos fija, servidor de desarrollo de Django.
+#
+#   docker compose up -d --build        # arranca todo; la API queda en http://127.0.0.1:8000
+#   docker compose exec backend python manage.py seed_demo   # cuentas ficticias (una vez)
+#   docker compose down                  # para todo; los datos se conservan en los volúmenes
+#
+# Versión definitiva (cuentas de verdad, sin datos ficticios): LEGADO_MODE=real docker compose up -d --build --wait
+# Variables opcionales: LEGADO_PORT (puerto en este equipo, 8000), DEMO_MODE (true/false),
+# SCHEDULER_SECONDS (cada cuánto pasa el planificador, 60), DEMO_PASSWORD (para seed_demo).
+name: legado-digital
+
+x-backend: &backend
+  build: ./backend
+  image: legado-digital-backend:dev
+  environment:
+    DJANGO_ENV: development
+    POSTGRES_HOST: db
+    POSTGRES_PORT: "5432"
+    POSTGRES_DB: legado
+    POSTGRES_USER: legado
+    POSTGRES_PASSWORD: legado
+    LEGADO_DOCUMENTS_DIR: /datos/documentos
+    LEGADO_KEYRING_DIR: /datos/llavero
+    EMAIL_FILE_PATH: /datos/correo
+    DEMO_MODE: ${DEMO_MODE:-false}
+    LEGADO_MODE: ${LEGADO_MODE:-demo}
+    DEMO_PASSWORD: ${DEMO_PASSWORD:-}
+  volumes:
+    - documentos:/datos/documentos
+    - llavero:/datos/llavero
+    - correo:/datos/correo
+
+services:
+  db:
+    image: postgres:17.7-bookworm
+    environment:
+      POSTGRES_DB: legado
+      POSTGRES_USER: legado
+      POSTGRES_PASSWORD: legado
+    volumes:
+      - basedatos:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U legado -d legado"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+    restart: unless-stopped
+    # Sin puerto publicado: solo el backend y el planificador llegan a la base de datos.
+
+  preparar:
+    <<: *backend
+    command: sh -c "python manage.py migrate --noinput && python manage.py create_keys"
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: "no"
+
+  backend:
+    <<: *backend
+    ports:
+      - "127.0.0.1:${LEGADO_PORT:-8000}:8000"
+    depends_on:
+      preparar:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health/', timeout=3)"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    restart: unless-stopped
+
+  planificador:
+    <<: *backend
+    command: sh -c "python manage.py run_scheduler --loop $${SCHEDULER_SECONDS:-60}"
+    environment:
+      DJANGO_ENV: development
+      POSTGRES_HOST: db
+      POSTGRES_PORT: "5432"
+      POSTGRES_DB: legado
+      POSTGRES_USER: legado
+      POSTGRES_PASSWORD: legado
+      LEGADO_DOCUMENTS_DIR: /datos/documentos
+      LEGADO_KEYRING_DIR: /datos/llavero
+      EMAIL_FILE_PATH: /datos/correo
+      DEMO_MODE: ${DEMO_MODE:-false}
+      LEGADO_MODE: ${LEGADO_MODE:-demo}
+      SCHEDULER_SECONDS: ${SCHEDULER_SECONDS:-60}
+    depends_on:
+      preparar:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  avisos:
+    <<: *backend
+    # Avisos públicos de INCIBE (SPEC §11 quater): lee los dos canales RSS oficiales cada 6 horas.
+    # Opcional (conexión a internet): solo arranca si se pide con  docker compose --profile avisos up -d
+    profiles: ["avisos"]
+    command: python manage.py sync_incibe --loop 21600
+    depends_on:
+      preparar:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+volumes:
+  basedatos:     # PostgreSQL
+  documentos:    # archivos cifrados
+  llavero:       # claves maestras: separadas de la base de datos y de los documentos
+  correo:        # buzón de desarrollo (mensajes simulados, nunca se envían)

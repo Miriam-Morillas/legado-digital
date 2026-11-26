@@ -1,0 +1,8 @@
+# Seguridad de la cadena de suministro (pnpm 12).
+# 1. Ninguna dependencia ejecuta scripts al instalarse salvo las que se aprueben aquí.
+#    electron-winstaller (Squirrel) no se usa: el instalador de Windows es NSIS.
+allowBuilds:
+  electron-winstaller: false
+# 2. No se instalan versiones publicadas hace menos de 7 días (en minutos).
+#    Da tiempo a que se detecten y retiren paquetes comprometidos.
+minimumReleaseAge: 10080

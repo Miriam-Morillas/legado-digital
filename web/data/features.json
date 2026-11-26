@@ -1,0 +1,149 @@
+{
+  "_comentario": "Estado de cada función tal como la muestra la web. Valores de status: planned (Previsto), in_progress (En construcción), verified (Disponible en la demo). Una función solo pasa a verified cuando su fila de CHECKLIST.md está en «verificado». Las de stage 2 (D01-D03) no se muestran en la web hasta que estén verified.",
+  "features": [
+    {
+      "id": "mi-legado",
+      "group": "funciones",
+      "stage": 1,
+      "status": "verified",
+      "checklist": "M08",
+      "title": "Mi legado",
+      "text": "Un inventario de tus cuentas, servicios y otros elementos digitales, con instrucciones, la acción que prefieres para cada uno y la fecha de la última revisión."
+    },
+    {
+      "id": "personas",
+      "group": "funciones",
+      "stage": 1,
+      "status": "verified",
+      "title": "Personas de confianza",
+      "text": "Añade a las personas que te importan, invítalas y decide quién puede recibir cada paquete. Ser persona de confianza no da acceso a tu legado.",
+      "checklist": "M09"
+    },
+    {
+      "id": "documentos",
+      "group": "funciones",
+      "stage": 1,
+      "status": "verified",
+      "title": "Documentos",
+      "text": "Guarda PDF, TXT, JPG y PNG y prepara un paquete con mensaje para cada destinatario. Antes de cualquier entrega puedes ver qué incluye cada paquete.",
+      "checklist": "M10"
+    },
+    {
+      "id": "actividad",
+      "group": "funciones",
+      "stage": 1,
+      "status": "verified",
+      "title": "Actividad",
+      "text": "Confirma que todo está bien con un solo botón. La app registra tus comprobaciones y te muestra los avisos y el estado de cualquier revisión.",
+      "checklist": "M12"
+    },
+    {
+      "id": "revision",
+      "group": "proceso",
+      "stage": 1,
+      "status": "verified",
+      "title": "Proceso de revisión",
+      "text": "Confirmaciones, avisos, revisión por una persona autorizada y entrega controlada.",
+      "checklist": "M14"
+    },
+    {
+      "id": "modalidades",
+      "group": "modalidades",
+      "stage": 1,
+      "status": "verified",
+      "title": "Dos modalidades de acceso",
+      "text": "Contratación directa por un particular o servicio incluido por una aseguradora en una póliza.",
+      "checklist": "M15"
+    },
+    {
+      "id": "cifrado-servidor",
+      "group": "privacidad",
+      "stage": 1,
+      "status": "verified",
+      "title": "Cifrado en el servidor",
+      "text": "Documentos, mensajes y notas privadas se guardan cifrados. Es cifrado en el servidor, no de extremo a extremo: el servicio dispone de las claves y solo descifra para quien tiene permiso.",
+      "checklist": "M10"
+    },
+    {
+      "id": "sin-entrega-por-inactividad",
+      "group": "privacidad",
+      "stage": 1,
+      "status": "verified",
+      "title": "La inactividad nunca entrega nada",
+      "text": "Dejar de responder solo genera avisos y una revisión. Entregar un paquete exige la aprobación explícita de una persona autorizada.",
+      "checklist": "M13"
+    },
+    {
+      "id": "aseguradora-sin-contenido",
+      "group": "privacidad",
+      "stage": 1,
+      "status": "verified",
+      "title": "La aseguradora no ve tu contenido",
+      "text": "Solo conoce información contractual mínima, como la referencia y el estado de activación. Se impide con permisos en el servidor, no solo ocultando pantallas.",
+      "checklist": "M16"
+    },
+    {
+      "id": "sin-secretos",
+      "group": "privacidad",
+      "stage": 1,
+      "status": "verified",
+      "title": "Sin contraseñas de otras cuentas",
+      "text": "No te pedimos contraseñas, códigos de recuperación ni claves privadas. Para eso, usa un gestor especializado como Bitwarden o KeePassXC; aquí solo anotas instrucciones.",
+      "checklist": "M19"
+    },
+    {
+      "id": "exportacion",
+      "group": "privacidad",
+      "stage": 1,
+      "status": "verified",
+      "title": "Exportación de tus datos",
+      "text": "Puedes descargar tu información y tus documentos originales. El archivo exportado contiene documentos sin cifrar y tú decides dónde guardarlo.",
+      "checklist": "M17"
+    },
+    {
+      "id": "ensayo",
+      "group": "funciones",
+      "stage": 2,
+      "status": "verified",
+      "title": "Ensayo privado",
+      "text": "Elige a una persona y mira exactamente lo que recibiría, sin darle acceso ni enviar nada.",
+      "checklist": "D01"
+    },
+    {
+      "id": "preparacion",
+      "group": "funciones",
+      "stage": 2,
+      "status": "verified",
+      "title": "Revisión de preparación",
+      "text": "Una lista explicada de asuntos pendientes de tu plan, cada uno con una acción para resolverlo.",
+      "checklist": "D02"
+    },
+    {
+      "id": "guia",
+      "group": "funciones",
+      "stage": 2,
+      "status": "verified",
+      "title": "Guía portable",
+      "text": "Un documento legible que se abre sin conexión con tu plan, los responsables y las tareas pendientes.",
+      "checklist": "D03"
+    },
+    {
+      "id": "orientacion",
+      "group": "funciones",
+      "stage": 2,
+      "status": "verified",
+      "title": "Orientación tras un fallecimiento",
+      "text": "Te pregunta una cosa cada vez y te indica el siguiente trámite con el enlace oficial. Orientación general, no asesoramiento jurídico.",
+      "checklist": "E01"
+    },
+    {
+      "id": "avisos",
+      "group": "funciones",
+      "stage": 2,
+      "status": "verified",
+      "title": "Avisos de seguridad de INCIBE",
+      "text": "Los avisos públicos de INCIBE en la app, con su enlace, y una señal cuando mencionan algo de tu inventario.",
+      "checklist": "E02"
+    }
+  ]
+}
