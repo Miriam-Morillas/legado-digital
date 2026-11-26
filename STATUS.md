@@ -99,7 +99,7 @@ Firma de código de los instaladores, AppImage probado en un escritorio Linux re
 
 ## Siguiente acción
 
-Decisiones de la persona responsable (26-11-2026): el código está en un **repositorio privado de GitHub** (`legado-digital`); los instaladores no se suben. **No se compra certificado de firma**: el instalador seguirá mostrando el aviso de SmartScreen.
+Decisiones de la persona responsable (26-11-2026): el código está en un **repositorio privado de GitHub** en la cuenta `miriamsec` (`miriamsec/legado-digital`, traspasado el 26-11-2026; Miriam-Morillas queda como colaboradora); los instaladores no se suben. **No se compra certificado de firma**: el instalador seguirá mostrando el aviso de SmartScreen.
 
 
 Lo que falta depende de decisiones o medios externos:
