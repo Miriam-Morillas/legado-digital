@@ -108,7 +108,7 @@ function registerIpc(): void {
     const status = await checkBackend(process.env.LEGADO_BACKEND_URL);
     // Mientras arranca el servidor que ha lanzado la app, se explica en vez de mostrar un fallo de conexión.
     if (status.kind === "unreachable" && localServerStarted()) {
-      return { ...status, message: "Arrancando el servidor de Legado Digital en este equipo… Espera unos segundos." };
+      return { ...status, starting: true, message: "Preparando Legado Digital en este equipo. Tarda unos segundos la primera vez." };
     }
     return status;
   });

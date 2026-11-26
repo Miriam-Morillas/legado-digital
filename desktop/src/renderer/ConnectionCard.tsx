@@ -17,18 +17,20 @@ export function ConnectionCard({ view, onRetry }: { view: ConnectionView; onRetr
   const checking = view.phase === "checking";
 
   return (
-    <section className={`card card--${status ? status.kind : "checking"}`} aria-labelledby="estado-titulo" aria-busy={checking}>
+    <section className={`card card--${!status || (status.kind !== "ok" && status.starting) ? "checking" : status.kind}`} aria-labelledby="estado-titulo" aria-busy={checking}>
       <div role="status" aria-live="polite" data-testid="backend-status" data-kind={checking && !status ? "checking" : status?.kind}>
         {!status || status.kind === "ok" ? (
           <h2 id="estado-titulo">Comprobando la conexión…</h2>
         ) : (
           <>
-            <h2 id="estado-titulo">{ERROR_TITLES[status.kind]}</h2>
+            <h2 id="estado-titulo">{status.starting ? "Arrancando el servidor…" : ERROR_TITLES[status.kind]}</h2>
             <p>{status.message}</p>
-            <p className="hint">
-              Tus datos no se han modificado. Cuando el servidor vuelva a estar disponible, la app se reconectará sola en
-              unos segundos, o puedes reintentarlo ahora.
-            </p>
+            {!status.starting && (
+              <p className="hint">
+                Tus datos no se han modificado. Cuando el servidor vuelva a estar disponible, la app se reconectará sola en
+                unos segundos, o puedes reintentarlo ahora.
+              </p>
+            )}
           </>
         )}
       </div>
@@ -49,7 +51,7 @@ export function ConnectionBadge({ view, onRetry }: { view: ConnectionView; onRet
   return (
     <div className="conn" role="status" aria-live="polite" data-testid="backend-status" data-kind={status?.kind ?? "checking"}>
       <span className={`conn__dot conn__dot--${ok ? "ok" : "bad"}`} aria-hidden="true" />
-      <span className="conn__text">{ok ? "Conectado" : status ? ERROR_TITLES[status.kind as Exclude<BackendStatus["kind"], "ok">] : "Comprobando…"}</span>
+      <span className="conn__text">{!status ? "Comprobando…" : status.kind === "ok" ? "Conectado" : status.starting ? "Arrancando…" : ERROR_TITLES[status.kind]}</span>
       <button type="button" className="btn btn--link" onClick={onRetry} disabled={view.phase === "checking"}>
         Comprobar ahora
       </button>

@@ -48,17 +48,20 @@ if (await up()) {
 
 const env = { ...process.env, LEGADO_USER_DATA_DIR: userData, LEGADO_LOCAL_SERVER_DIR: backendDir, LEGADO_E2E_BACKGROUND: process.env.E2E_SHOW === "1" ? "0" : "1" };
 delete env.LEGADO_BACKEND_URL;
+const t0 = Date.now();
 const app = await electron.launch({ executablePath: require("electron"), args: [desktopDir], env });
 const page = await app.firstWindow();
 await page.waitForLoadState("domcontentloaded");
 
 try {
   await step("sin servidor, la app explica que lo está arrancando", async () => {
-    await page.getByText(/Arrancando el servidor de Legado Digital/).first().waitFor({ timeout: 15_000 });
+    await page.getByRole("heading", { name: "Arrancando el servidor…" }).waitFor({ timeout: 15_000 });
+    assert.equal(await page.getByText("Demo · datos ficticios").count(), 0, "mientras conecta no se presenta como demo");
   });
 
   await step("el servidor arranca solo y la app se conecta sin hacer nada", async () => {
     await page.getByRole("heading", { name: "Iniciar sesión" }).waitFor({ timeout: 90_000 });
+    console.log(`      (lista para entrar en ${((Date.now() - t0) / 1000).toFixed(1)} s)`);
     assert.equal(await up(), true);
     const health = await (await fetch(HEALTH)).json();
     assert.equal(health.mode, "real", "es la versión real (base de datos propia)");

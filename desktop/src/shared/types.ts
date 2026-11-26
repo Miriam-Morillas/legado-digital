@@ -13,6 +13,8 @@ export type BackendStatus =
       url: string;
       message: string;
       httpStatus?: number;
+      /** La app acaba de arrancar el servidor local y está esperando a que responda. */
+      starting?: boolean;
     };
 
 export interface AppInfo {

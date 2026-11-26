@@ -18,7 +18,7 @@ export function App() {
   const [auth, setAuth] = useState<AuthState | null>(null);
   const [info, setInfo] = useState<AppInfo | null>(null);
   // Se recuerda el último modo conocido para no cambiar los textos si se pierde la conexión un momento.
-  const [mode, setMode] = useState<AppMode>("demo");
+  const [mode, setMode] = useState<AppMode | null>(null);
   const inFlight = useRef(false);
 
   const check = useCallback(async () => {
@@ -104,7 +104,7 @@ export function App() {
   const showBadge = bridge && (connected || inWorkspace);
 
   return (
-    <ModeContext.Provider value={mode}>
+    <ModeContext.Provider value={mode ?? "real"}>
     <div className="shell">
       <a className="skip" href="#contenido">
         Saltar al contenido
@@ -153,11 +153,13 @@ export function App() {
         <p>
           {mode === "demo"
             ? "Versión de demostración con datos ficticios. No es un servicio contratable ni sustituye un testamento."
-            : "No sustituye un testamento ni es asesoramiento jurídico. Los pagos y la comprobación de un fallecimiento son simulaciones."}
+            : mode === "real"
+              ? "No sustituye un testamento ni es asesoramiento jurídico. Los pagos y la comprobación de un fallecimiento son simulaciones."
+              : "No sustituye un testamento ni es asesoramiento jurídico."}
         </p>
         {info && (
           <p className="footer__meta">
-            {info.name} {info.version} · {platformName(info.platform)}
+            {info.name} · {platformName(info.platform)}
           </p>
         )}
       </footer>
