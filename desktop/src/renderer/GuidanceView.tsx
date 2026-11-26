@@ -46,6 +46,12 @@ export function GuidanceView() {
   const choose = (label: string, next: string) => setPath((p) => [...p.slice(0, -1), { ...p[p.length - 1], answer: label }, { step: toStep(next) }]);
   const back = () => setPath((p) => (p.length > 1 ? [...p.slice(0, -2), { step: p[p.length - 2].step }] : p));
   const restart = () => data && setPath([{ step: { kind: "node", id: data.start } }]);
+  /** Abre «Por dónde empezar» como si se hubiera elegido en la primera pregunta (conserva el camino para volver). */
+  const startPlan = () => {
+    if (!data) return;
+    const opt = data.nodes[data.start].options.find((o) => o.next.startsWith("plan:"));
+    if (opt) setPath([{ step: { kind: "node", id: data.start }, answer: opt.label }, { step: toStep(opt.next) }]);
+  };
 
   const addTask = async (topic: string) => {
     const r = await getBridge().addGuidanceTask(topic);
@@ -72,16 +78,19 @@ export function GuidanceView() {
       <h1 id="titulo-seccion" tabIndex={-1}>
         Necesito orientación
       </h1>
-      <p className="intro">
-        Qué hacer cuando fallece alguien, paso a paso. Es útil aunque esa persona no usara Legado Digital. Te
-        preguntamos una cosa cada vez y te enlazamos la página oficial de cada trámite.
-      </p>
+      <p className="intro">Qué hacer cuando fallece alguien, paso a paso y con el enlace oficial de cada trámite.</p>
       {data && (
-        <div className="notice" role="note">
+        <div className="notice guidance__scope" role="note">
           <p>
-            <strong>Orientación general, no asesoramiento jurídico.</strong> {data.disclaimer.replace(/^Orientación general[^.]*\.\s*/, "")}{" "}
-            Contenido revisado el {formatDate(data.checked_at)} · {data.scope}
+            <strong>Información general, no asesoramiento jurídico.</strong> Comprueba siempre la página oficial enlazada.
           </p>
+          <p className="guidance__sources">
+            Fuentes oficiales: {sourcesOf(data)} · Ámbito: España · Revisado el {formatDate(data.checked_at)}
+          </p>
+          <details>
+            <summary>Leer el aviso completo</summary>
+            <p>{data.disclaimer}</p>
+          </details>
         </div>
       )}
       <p className="sr-status" role="status" aria-live="polite">
@@ -110,12 +119,21 @@ export function GuidanceView() {
                 <h2 ref={current} tabIndex={-1}>
                   {data.nodes[last.step.id].question}
                 </h2>
-                <div className="guidance__options">
-                  {data.nodes[last.step.id].options.map((o) => (
-                    <button key={o.next} type="button" className="btn btn--secondary" onClick={() => choose(o.label, o.next)}>
+                {data.nodes[last.step.id].options
+                  .filter((o) => o.next.startsWith("plan:"))
+                  .map((o) => (
+                    <button key={o.next} type="button" className="btn guidance__featured" onClick={() => choose(o.label, o.next)}>
                       {o.label}
                     </button>
                   ))}
+                <div className="guidance__options">
+                  {data.nodes[last.step.id].options
+                    .filter((o) => !o.next.startsWith("plan:"))
+                    .map((o) => (
+                      <button key={o.next} type="button" className="btn btn--secondary guidance__option" onClick={() => choose(o.label, o.next)}>
+                        {o.label}
+                      </button>
+                    ))}
                 </div>
               </>
             )}
@@ -160,7 +178,12 @@ export function GuidanceView() {
             <h2 id="titulo-lista">Mi lista de trámites</h2>
             <p className="hint">Es solo una anotación tuya para no perder el hilo: marcar «Hecho» no comunica nada a ninguna administración.</p>
             {tasks.length === 0 ? (
-              <p className="muted">Todavía está vacía. Añade trámites con «Añadir a mi lista».</p>
+              <div className="empty">
+                <p>Todavía no has guardado ningún trámite.</p>
+                <button type="button" className="btn btn--secondary" onClick={startPlan}>
+                  Ver por dónde empezar
+                </button>
+              </div>
             ) : (
               <ul className="items" aria-label="Trámites de mi lista">
                 {tasks.map((t) => (
@@ -252,4 +275,12 @@ function TopicCard(props: {
       </button>
     </div>
   );
+}
+
+/** Nombres de las fuentes oficiales del contenido, sin repetir. */
+function sourcesOf(data: GuidanceContent): string {
+  const names = Object.values(data.topics)
+    .map((t) => t.source?.name)
+    .filter((n): n is string => Boolean(n));
+  return [...new Set(names)].join(", ");
 }

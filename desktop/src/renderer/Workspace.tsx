@@ -28,7 +28,7 @@ type NavGroup = { title: string; items: readonly NavItem[] };
 const SECONDARY_GROUPS: readonly NavGroup[] = [
   { title: "Lo que recibes", items: [{ id: "recibidos", label: "Paquetes recibidos" }, { id: "invitaciones", label: "Invitaciones recibidas" }] },
   { title: "Orientación y seguridad", items: [{ id: "orientacion", label: "Necesito orientación" }, { id: "avisos", label: "Avisos de seguridad" }] },
-  { title: "Tu cuenta", items: [{ id: "cuenta", label: "Mi cuenta" }, { id: "servicio", label: "Mi servicio" }, { id: "ayuda", label: "Ayuda" }] },
+  { title: "Tu cuenta", items: [{ id: "cuenta", label: "Mi cuenta" }, { id: "servicio", label: "Servicio y exportación" }, { id: "ayuda", label: "Ayuda" }] },
 ];
 /** Revisora y aseguradora: su pantalla de trabajo y, después, los mismos grupos de ayuda y cuenta. */
 const OTHER_GROUPS: readonly NavGroup[] = [
@@ -56,6 +56,24 @@ export function Workspace(props: {
   const [leaving, setLeaving] = useState(false);
   const [logoutError, setLogoutError] = useState<string | null>(null);
   const main = useRef<HTMLElement>(null);
+  // Ventana estrecha: el menú se repliega y se abre con «Menú». Elegir una sección o pulsar Escape lo cierra.
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuButton = useRef<HTMLButtonElement>(null);
+  const go = (id: string) => {
+    setSection(id);
+    setMenuOpen(false);
+  };
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setMenuOpen(false);
+        menuButton.current?.focus();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [menuOpen]);
 
   useEffect(() => {
     main.current?.querySelector<HTMLElement>("h1")?.focus();
@@ -71,7 +89,7 @@ export function Workspace(props: {
 
   return (
     <div className="workspace">
-      <nav className="sidebar" aria-label="Apartados">
+      <nav className={`sidebar${menuOpen ? " sidebar--open" : ""}`} id="menu-lateral" aria-label="Apartados">
         {user.role === "titular" ? (
           <>
             <ul>
@@ -81,14 +99,14 @@ export function Workspace(props: {
                     type="button"
                     className="sidebar__link"
                     aria-current={section === s.id ? "page" : undefined}
-                    onClick={() => setSection(s.id)}
+                    onClick={() => go(s.id)}
                   >
                     {s.label}
                   </button>
                 </li>
               ))}
             </ul>
-            <NavGroups groups={SECONDARY_GROUPS} section={section} onSelect={setSection} />
+            <NavGroups groups={SECONDARY_GROUPS} section={section} onSelect={go} />
           </>
         ) : (
           <>
@@ -98,13 +116,13 @@ export function Workspace(props: {
                   type="button"
                   className="sidebar__link"
                   aria-current={section === "principal" ? "page" : undefined}
-                  onClick={() => setSection("principal")}
+                  onClick={() => go("principal")}
                 >
                   {user.role === "revisor" ? "Casos de revisión" : "Servicios"}
                 </button>
               </li>
             </ul>
-            <NavGroups groups={OTHER_GROUPS} section={section} onSelect={setSection} />
+            <NavGroups groups={OTHER_GROUPS} section={section} onSelect={go} />
             <p className="sidebar__note">
               {user.role === "revisor"
                 ? "Cuenta de revisión: solo ve los datos mínimos de cada caso."
@@ -121,7 +139,7 @@ export function Workspace(props: {
             <button type="button" className="btn btn--secondary" onClick={props.onLock} title="La app pedirá tu contraseña para seguir">
               Bloquear ahora
             </button>
-            <button type="button" className="btn btn--secondary" onClick={() => void logout()} disabled={leaving}>
+            <button type="button" className="btn btn--link sidebar__logout" onClick={() => void logout()} disabled={leaving}>
               {leaving ? "Cerrando…" : "Cerrar sesión"}
             </button>
           </div>
@@ -132,6 +150,17 @@ export function Workspace(props: {
       </nav>
 
       <main className="workspace__main" id="contenido" ref={main}>
+        <button
+          ref={menuButton}
+          type="button"
+          className="btn btn--secondary menu-toggle"
+          aria-expanded={menuOpen}
+          aria-controls="menu-lateral"
+          onClick={() => setMenuOpen((o) => !o)}
+        >
+          <span aria-hidden="true">☰</span> Menú
+        </button>
+        <div className="workspace__inner">
         {!props.connected && (
           <div className="notice notice--error" role="alert">
             <p>
@@ -168,6 +197,7 @@ export function Workspace(props: {
         ) : (
           <DocumentsView />
         )}
+        </div>
       </main>
     </div>
   );

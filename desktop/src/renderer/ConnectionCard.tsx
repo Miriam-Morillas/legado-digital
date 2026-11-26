@@ -51,8 +51,20 @@ export function ConnectionBadge({ view, onRetry }: { view: ConnectionView; onRet
   return (
     <div className="conn" role="status" aria-live="polite" data-testid="backend-status" data-kind={status?.kind ?? "checking"}>
       <span className={`conn__dot conn__dot--${ok ? "ok" : "bad"}`} aria-hidden="true" />
-      <span className="conn__text">{!status ? "Comprobando…" : status.kind === "ok" ? "Conectado" : status.starting ? "Arrancando…" : ERROR_TITLES[status.kind]}</span>
-      <button type="button" className="btn btn--link" onClick={onRetry} disabled={view.phase === "checking"}>
+      <span
+        className="conn__text"
+        title={ok ? "La app puede guardar y leer tu información en el servidor de Legado Digital." : undefined}
+      >
+        {!status ? "Comprobando…" : status.kind === "ok" ? "Conectado" : status.starting ? "Arrancando…" : ERROR_TITLES[status.kind]}
+        {ok && <span className="sr-only"> al servidor: la app puede guardar y leer tu información</span>}
+      </span>
+      <button
+        type="button"
+        className="btn btn--link"
+        onClick={onRetry}
+        disabled={view.phase === "checking"}
+        title="Comprueba ahora si el servidor responde. La app también lo comprueba sola cada pocos segundos."
+      >
         Comprobar ahora
       </button>
     </div>

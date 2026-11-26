@@ -9,10 +9,32 @@ type Filter = "todos" | AlertSource["id"];
  * Avisos públicos de INCIBE (SPEC §11 quater, E02). Se muestran con su autoría y enlace, con el estado de la última
  * lectura y, si un aviso nombra algo de tu inventario, «relevancia posible». Nunca afirma que tu equipo esté afectado.
  */
+const FILTER_KEY = "legado.avisos.filtro";
+
+/** En «Todos», primero los avisos para la ciudadanía (los que más interesan a una persona) y, dentro, los más recientes. */
+function ordered(alerts: SecurityAlert[]): SecurityAlert[] {
+  return [...alerts].sort((a, b) => (a.source === b.source ? b.published_at.localeCompare(a.published_at) : a.source === "ciudadania" ? -1 : 1));
+}
+
 export function AlertsView() {
   const [data, setData] = useState<{ sources: AlertSource[]; alerts: SecurityAlert[] } | null>(null);
   const [error, setError] = useState<ApiError | null>(null);
-  const [filter, setFilter] = useState<Filter>("todos");
+  const [filter, setFilterState] = useState<Filter>(() => {
+    try {
+      const saved = window.localStorage.getItem(FILTER_KEY);
+      return saved === "ciudadania" || saved === "cert" ? saved : "todos";
+    } catch {
+      return "todos";
+    }
+  });
+  const setFilter = (f: Filter) => {
+    setFilterState(f);
+    try {
+      window.localStorage.setItem(FILTER_KEY, f);
+    } catch {
+      /* sin almacenamiento: el filtro vale solo para esta vez */
+    }
+  };
   const [syncing, setSyncing] = useState(false);
   const [status, setStatus] = useState("");
 
@@ -117,14 +139,13 @@ export function AlertsView() {
       )}
       {data && data.alerts.length > 0 && (
         <ul className="items" aria-label="Avisos">
-          {data.alerts.map((a) => (
-            <li key={a.id} className="item" data-testid="security-alert">
+          {ordered(data.alerts).map((a) => (
+            <li key={a.id} className="item alert" data-testid="security-alert">
               <div className="item__main">
                 <h2 className="item__name">{a.title}</h2>
                 <p className="item__meta">
                   <span>{a.source_label}</span>
                   <span>{formatDate(a.published_at)}</span>
-                  {a.identifier && <span>{a.identifier}</span>}
                   {a.relevance.length > 0 && (
                     <span className="tag tag--relevancia">Relevancia posible: {a.relevance.map((r) => `«${r.item_name}»`).join(", ")}</span>
                   )}
@@ -135,15 +156,17 @@ export function AlertsView() {
                   </p>
                 )}
                 {a.solution && (
-                  <p>
-                    <strong>Qué hacer:</strong> {a.solution}
-                  </p>
+                  <div className="alert__todo">
+                    <strong>Qué hacer</strong>
+                    <p>{a.solution}</p>
+                  </div>
                 )}
-                <p>
+                <p className="alert__foot">
                   <a href={a.link} target="_blank" rel="noopener noreferrer">
                     Leer el aviso completo en incibe.es
                     <span className="sr-only"> (se abre en tu navegador): {a.title}</span>
                   </a>
+                  {a.identifier && <span className="muted"> · Referencia {a.identifier}</span>}
                 </p>
               </div>
             </li>

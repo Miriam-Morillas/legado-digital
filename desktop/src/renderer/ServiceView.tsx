@@ -60,9 +60,9 @@ export function ServiceView() {
   return (
     <section aria-labelledby="titulo-seccion">
       <h1 id="titulo-seccion" tabIndex={-1}>
-        Mi servicio
+        Servicio y exportación
       </h1>
-      <p className="intro">Cómo tienes contratado el servicio y cómo llevarte una copia de toda tu información.</p>
+      <p className="intro">Cómo tienes contratado el servicio (los pagos son simulados) y cómo llevarte una copia de toda tu información.</p>
       <div className="notice" role="note">
         <p>
           <strong>{mode === "demo" ? "Demostración." : "Pagos simulados."}</strong> No hay tarifas reales ni cobros: los pagos son simulados. Si un pago (simulado)

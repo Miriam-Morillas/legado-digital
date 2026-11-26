@@ -210,7 +210,8 @@ try {
     assert.match(await page.getByTestId("current-user").innerText(), /Prueba E2E/);
     // Bienvenida para una cuenta vacía: el botón abre directamente el primer formulario
     await page.getByTestId("welcome").waitFor();
-    await page.getByRole("button", { name: "Empezar: añadir lo primero a mi inventario" }).click();
+    await page.getByTestId("guide").getByText(/^[01] de 6 pasos completados$/).waitFor();
+    await page.getByRole("button", { name: "Empezar mi plan" }).click();
     await page.locator("form.form--panel").waitFor();
     await page.keyboard.press("Escape");
     await page.getByText("Todavía no has añadido nada.").waitFor();
@@ -428,16 +429,22 @@ try {
   await step("la guía de inicio de «Mi legado» refleja lo hecho y lleva a cada paso", async () => {
     await page.getByRole("button", { name: "Mi legado" }).click();
     const guide = page.getByTestId("guide");
-    await guide.getByText(/de 6 hechos/).waitFor();
+    await guide.getByText(/de 6 pasos completados/).waitFor();
     const text = await guide.innerText();
-    assert.match(text, /La idea:/);
-    assert.match(text, /Haz tu inventario[\s\S]*Hecho/); // ya hay elementos en el inventario
+    assert.match(await guide.locator("li").first().innerText(), /Hecho[\s\S]*Haz tu inventario/); // ya hay elementos
     assert.match(text, /\d+ paquetes?/); // el paquete preparado en el paso anterior
+    // El progreso sale del estado real y coincide con el texto
+    const done = Number((await guide.getByText(/de 6 pasos completados/).innerText()).split(" ")[0]);
+    assert.equal(Number(await guide.getByRole("progressbar").getAttribute("aria-valuenow")), done);
+    assert.equal(await guide.locator(".step-state--hecho").count(), done);
+    // «Cómo funciona» sigue disponible, plegado
+    await guide.getByText("Cómo funciona").click();
+    await guide.getByText(/Mientras confirmes que estás bien, nadie recibe nada/).waitFor();
     // Cada botón lleva a su sitio: a otro apartado o a una pestaña de «Mi legado»
-    await guide.getByRole("button", { name: "Abrir el paso 2" }).click();
+    await guide.getByRole("button", { name: "Añadir una persona" }).click();
     await page.getByRole("heading", { name: "Personas de confianza", level: 1 }).waitFor();
     await page.getByRole("button", { name: "Mi legado" }).click();
-    await page.getByTestId("guide").getByRole("button", { name: "Abrir el paso 6" }).click();
+    await page.getByTestId("guide").getByRole("button", { name: "Ver qué falta" }).click();
     await page.getByRole("heading", { name: "Preparación del plan", level: 1 }).waitFor();
     await page.getByRole("navigation", { name: "Partes de Mi legado" }).getByRole("button", { name: "Inventario" }).click();
   });

@@ -19,6 +19,10 @@ Mínimos: **21 verificados** (M01-M03, M05-M22) y **1 bloqueado externamente** (
 
 Entorno de las pruebas de hoy: Windows 11 Home 26H2 (compilación 26300.9974), Python 3.13.14, Node 24.18.0, pnpm 12.21.0 y PostgreSQL 19.0 en el puerto 5433. Proyecto en la carpeta `Documents\legado-digital` de la cuenta de Windows.
 
+## Interfaz revisada (27-11-2026)
+
+- Menú agrupado y plegable en ventanas estrechas, cabecera fija, contenido centrado, pie fino; «Mi legado» con progreso real y «Continuar mi plan»; orientación con «Por dónde empezar» destacado; avisos con «Qué hacer» destacado. Validado a varios tamaños y zooms (`test:e2e:pantallas`).
+
 ## Segunda iteración de calidad (26-11-2026)
 
 - **El servidor arranca solo** al abrir la app (Windows, sin ventanas) y se para al cerrarla.

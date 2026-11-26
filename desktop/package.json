@@ -19,6 +19,7 @@
     "test:e2e:real": "pnpm run build && node tests/e2e/real.e2e.mjs",
     "test:e2e:bloqueo": "pnpm run build && node tests/e2e/lock.e2e.mjs",
     "test:e2e:arranque": "pnpm run build && node tests/e2e/autostart.e2e.mjs",
+    "test:e2e:pantallas": "pnpm run build && node tests/e2e/ui-review.e2e.mjs",
     "test:e2e:teclado": "pnpm run build && node tests/e2e/keyboard.e2e.mjs"
   },
   "devDependencies": {

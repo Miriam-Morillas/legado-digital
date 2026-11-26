@@ -82,7 +82,7 @@ try {
     await page.getByRole("button", { name: "Continuar" }).click();
     await page.getByTestId("welcome").waitFor();
     await axe("bienvenida");
-    assert.match(await page.getByTestId("guide").innerText(), /0 de 6 hechos|1 de 6 hechos/);
+    assert.match(await page.getByTestId("guide").innerText(), /[01] de 6 pasos completados/);
   });
 
   await step("invitar muestra el código para pasarlo, sin correo", async () => {

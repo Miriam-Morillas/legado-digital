@@ -309,7 +309,7 @@ try {
     assert.match(codeText, /^[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}$/);
     await logout();
     await login(ANA);
-    await page.getByRole("button", { name: "Mi servicio" }).click();
+    await page.getByRole("button", { name: "Servicio y exportación" }).click();
     const service = page.getByTestId("service");
     assert.match(await service.innerText(), /Particular[\s\S]*Periodo de prueba/);
     await page.getByLabel(/^Código de activación/).fill(codeText);

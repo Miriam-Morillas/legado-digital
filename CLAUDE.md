@@ -46,6 +46,7 @@ pnpm install                # bloquea scripts de instalación y versiones de men
 pnpm start                  # LEGADO_BACKEND_URL, por defecto http://127.0.0.1:8000
 pnpm run typecheck
 pnpm test                   # vitest, 84 pruebas
+pnpm run test:e2e:pantallas # capturas y comprobaciones a 1366×768, 1920×1080, ventana estrecha y zoom 125/150/200 %
 pnpm run test:e2e:arranque  # la app arranca y para sola el servidor local (Windows; puerto 8000 libre)
 pnpm run test:e2e:bloqueo   # bloqueo manual, por inactividad (3 s en la prueba) y 5 contraseñas incorrectas
 pnpm run test:e2e:real      # versión real (LEGADO_MODE=real): registro, código de recuperación, invitación por código
