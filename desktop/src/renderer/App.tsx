@@ -112,7 +112,6 @@ export function App() {
       <header className="topbar">
         <img src={icon} alt="" width={36} height={36} />
         <span className="topbar__name">{brand.name}</span>
-        {mode === "demo" && <span className="chip">Demo · datos ficticios</span>}
         {showBadge && <ConnectionBadge view={conn} onRetry={check} />}
       </header>
 
