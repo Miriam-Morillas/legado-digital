@@ -171,10 +171,17 @@ export function GuideCard({ onGo }: { onGo: (target: GuideTarget) => void }) {
                 {s.optional && <span className="tag tag--opcional">Opcional</span>}
               </h3>
               <p className="guide__why">
-                {s.why} <span className="guide__detail">{s.detail}</span>
+                {/* Un paso hecho solo necesita su resumen; el porqué se lee mientras está pendiente. */}
+                {s.state !== "hecho" && <>{s.why} </>}
+                <span className="guide__detail">{s.detail}</span>
               </p>
             </div>
-            <button type="button" className="btn btn--secondary" onClick={() => onGo(s.target)} aria-describedby={`guia-paso-${i + 1}`}>
+            <button
+              type="button"
+              className={s.state === "hecho" ? "btn btn--link" : "btn btn--secondary"}
+              onClick={() => onGo(s.target)}
+              aria-describedby={`guia-paso-${i + 1}`}
+            >
               {s.button}
             </button>
           </li>

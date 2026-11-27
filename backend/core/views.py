@@ -128,6 +128,7 @@ class MyEventsView(APIView):
     http_method_names = ["get", "head", "options"]
 
     def get(self, request):
+        # Los 100 más recientes (la app lo indica); el historial completo va en la exportación.
         events = AuditEvent.objects.filter(owner=request.user)[:100]
         body = [
             {

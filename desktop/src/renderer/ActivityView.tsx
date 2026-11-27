@@ -14,6 +14,9 @@ const STEPS = [
   ["aprobacion_prueba", "Aprobación de prueba"],
 ] as const;
 
+/** El servidor devuelve como máximo los 100 movimientos más recientes (core/views.py, MyEventsView). */
+const HISTORY_LIMIT = 100;
+
 export function ActivityView() {
   const mode = useMode();
   const [events, setEvents] = useState<ActivityEvent[] | null>(null);
@@ -154,6 +157,12 @@ export function ActivityView() {
             </li>
           ))}
         </ol>
+      )}
+      {events && events.length >= HISTORY_LIMIT && (
+        <p className="muted" data-testid="history-limit">
+          Se muestran los {HISTORY_LIMIT} movimientos más recientes. El historial completo está en la exportación de tus datos
+          («Servicio y exportación»).
+        </p>
       )}
     </section>
   );

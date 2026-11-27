@@ -161,7 +161,7 @@ export function PeopleView() {
                     </button>
                   )}
                   {(p.status === "invitada" || p.status === "aceptada") && (
-                    <button type="button" className="btn btn--secondary" onClick={() => setConfirm({ kind: "revoke", person: p })} aria-label={`Revocar a ${p.name}`}>
+                    <button type="button" className="btn btn--danger-quiet" onClick={() => setConfirm({ kind: "revoke", person: p })} aria-label={`Revocar a ${p.name}`}>
                       Revocar
                     </button>
                   )}
@@ -177,7 +177,7 @@ export function PeopleView() {
                   >
                     Editar
                   </button>
-                  <button type="button" className="btn btn--secondary" onClick={() => setConfirm({ kind: "delete", person: p })} aria-label={`Eliminar a ${p.name}`}>
+                  <button type="button" className="btn btn--danger-quiet" onClick={() => setConfirm({ kind: "delete", person: p })} aria-label={`Eliminar a ${p.name}`}>
                     Eliminar
                   </button>
                 </div>

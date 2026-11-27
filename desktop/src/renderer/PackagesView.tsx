@@ -120,7 +120,7 @@ export function PackagesView() {
                   <button type="button" className="btn btn--secondary" onClick={() => void open(p, "edit")} aria-label={`Editar ${p.title}`}>
                     Editar
                   </button>
-                  <button type="button" className="btn btn--secondary" onClick={() => setConfirm(p)} aria-label={`Eliminar ${p.title}`}>
+                  <button type="button" className="btn btn--danger-quiet" onClick={() => setConfirm(p)} aria-label={`Eliminar ${p.title}`}>
                     Eliminar
                   </button>
                 </div>

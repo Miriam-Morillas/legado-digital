@@ -99,6 +99,9 @@ code { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-siz
 .btn--secondary:hover { background: color-mix(in srgb, var(--c-azul) 10%, var(--c-superficie)); }
 .btn--danger { background: var(--c-terracota-texto); border-color: var(--c-terracota-texto); }
 .btn--danger:hover { background: color-mix(in srgb, var(--c-terracota-texto) 85%, black); }
+/* Abre la confirmación de algo que no se deshace (eliminar, revocar): se distingue de «Editar» sin gritar. */
+.btn--danger-quiet { background: var(--c-superficie); color: var(--c-terracota-texto); border-color: color-mix(in srgb, var(--c-terracota-texto) 55%, var(--c-borde)); }
+.btn--danger-quiet:hover { background: color-mix(in srgb, var(--c-terracota-texto) 9%, var(--c-superficie)); }
 .btn--link { background: none; border: none; color: var(--c-azul); text-decoration: underline; padding: 0.4rem 0.3rem; min-height: auto; font-weight: 600; }
 .btn--link:hover { background: none; color: var(--c-azul-profundo); }
 .btn--link:disabled { border: none; background: none; }
@@ -147,6 +150,10 @@ code { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-siz
 .sidebar__link[aria-current="page"] { background: color-mix(in srgb, var(--c-azul) 11%, var(--c-superficie)); border-left-color: var(--c-azul); color: var(--c-azul); }
 .sidebar__link:focus-visible { outline-offset: 1px; }
 .sidebar__account { margin-top: auto; border-top: var(--border); padding-top: var(--space-4); display: grid; gap: var(--space-2); }
+/* La cuenta (bloquear, cerrar sesión) queda siempre a la vista al pie del menú, aunque el menú tenga que desplazarse. */
+.sidebar__account { position: sticky; bottom: 0; background: var(--c-superficie); padding-bottom: var(--space-2); }
+/* Al tabular, el enlace con el foco no queda debajo del bloque fijo (WCAG 2.4.11). */
+.sidebar { scroll-padding-bottom: 9rem; }
 .sidebar__user { margin: 0; font-weight: 600; display: grid; overflow-wrap: anywhere; }
 .sidebar__role { font-weight: 400; font-size: 0.85rem; color: var(--c-texto-secundario); }
 .sidebar__hint, .sidebar__note { margin: 0; font-size: 0.85rem; color: var(--c-texto-secundario); }
@@ -158,9 +165,22 @@ code { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-siz
   .workspace { grid-template-columns: 1fr; position: relative; }
   .sidebar { position: absolute; inset: 0 auto 0 0; width: min(var(--sidebar-w), 85vw); z-index: 15; box-shadow: 0 0 0 100vmax rgb(23 50 77 / 0.35); transform: translateX(-105%); visibility: hidden; transition: transform 0.15s ease; }
   .sidebar--open { transform: none; visibility: visible; }
+  .sidebar__account { position: static; } /* en el menú desplegable no hay bloque fijo que pueda tapar el foco */
+  .sidebar { scroll-padding-bottom: 0; }
   .menu-toggle { display: inline-flex; margin: var(--space-4) 0 0 clamp(var(--space-4), 3vw, var(--space-7)); }
 }
 @media (prefers-reduced-motion: reduce) { .sidebar { transition: none; } }
+/* Pantallas bajas (1366×768 y similares): el menú entero, con «Bloquear ahora» y «Cerrar sesión», cabe sin desplazarse.
+   Los enlaces siguen midiendo al menos 32 px de alto (por encima del mínimo de 24 px de WCAG 2.2). */
+@media (min-width: 56.01rem) and (max-height: 56rem) {
+  .sidebar { padding-block: var(--space-3); gap: var(--space-2); }
+  .sidebar__link { min-height: 2.125rem; padding-block: 0.25rem; }
+  .sidebar__link--secondary { min-height: 2rem; padding-block: 0.2rem; }
+  .sidebar__group { margin-top: 0; padding-top: var(--space-1); }
+  .sidebar__account { padding-top: var(--space-3); padding-bottom: 0; gap: var(--space-1); }
+  .sidebar__group-title { margin-bottom: 0.1rem; }
+  .sidebar__user { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: var(--space-2); } /* nombre y papel en una línea */
+}
 
 /* Inventario */
 .section-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; }
@@ -260,6 +280,10 @@ kbd { font: inherit; font-size: 0.9em; padding: 0.05rem 0.35rem; border: 1px sol
 .guide__why { margin: 0; color: var(--c-texto-secundario); font-size: var(--fs-small); }
 .guide__detail { color: var(--c-azul-profundo); }
 .guide__step .btn { justify-self: end; min-width: 12rem; }
+/* Pasos hechos: una línea, acción discreta. Así el plan deja ver el inventario sin ocultar ningún paso. */
+.guide__step--hecho { padding-block: var(--space-2); }
+.guide__step--hecho .btn--link { min-width: 0; font-weight: 500; }
+.guide__step--hecho h3 { font-weight: 600; }
 @media (max-width: 44rem) {
   .guide__step { grid-template-columns: 1fr; }
   .guide__step .btn { justify-self: start; }

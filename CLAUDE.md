@@ -25,7 +25,7 @@ python manage.py seed_demo                  # cuentas ficticias; contraseña en 
 python manage.py create_keys                # llavero de cifrado (una vez); copia de seguridad aparte
 python manage.py run_scheduler              # planificador de comprobaciones y entregas (--loop 60 para repetir)
 python manage.py demo_clock --advance-days 8   # reloj de la demo; solo con la variable DEMO_MODE=true
-pytest                                      # 229 pruebas
+pytest                                      # 230 pruebas
 python manage.py check
 python manage.py backup_create / backup_restore RUTA [--comprobar]   # copia completa y restauración verificada (solo en instalación vacía)
 python manage.py sync_incibe                # avisos de INCIBE desde sus RSS oficiales (o --from-file canal=ruta)
@@ -67,6 +67,8 @@ Versión real y demo en Windows: «Iniciar Legado Digital.cmd» (`LEGADO_MODE=re
 - Hook tras editar (`hooks/comprobar-tras-editar.mjs`): `typecheck` si se toca `desktop/src`, sintaxis si se toca un `.py` y JSON válido en `config/brand.json` y `web/data`. Si falla, devuelve el error para corregirlo.
 - `/verificar`: todas las pruebas en orden. Subagente `revisor`: revisa un cambio contra las reglas 5-8, 15 y 16.
 - Si un fallo se repite, se corrige aquí (regla, hook o prueba), no solo en el código.
+- Todo esto solo se carga si Claude Code se abre en esta carpeta (`Documents\legado-digital`). Desde otra carpeta, ejecuta `node .claude/hooks/comprobar-tras-editar.mjs` a mano o `/verificar` antes de dar algo por terminado.
+- La revisión de pantallas (`pnpm run test:e2e:pantallas`) comprueba que el menú lateral quepa a 1366×768 y que «Bloquear ahora» y «Cerrar sesión» se vean a 1366×680.
 
 ## Reglas que se mantienen entre sesiones
 

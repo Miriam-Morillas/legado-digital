@@ -150,7 +150,7 @@ export function DocumentsView() {
                   <button type="button" className="btn btn--secondary" onClick={() => setEditing(d)} disabled={editing !== null || uploading} aria-label={`Editar ${d.title}`}>
                     Editar
                   </button>
-                  <button type="button" className="btn btn--secondary" onClick={() => setConfirm(d)} aria-label={`Eliminar ${d.title}`}>
+                  <button type="button" className="btn btn--danger-quiet" onClick={() => setConfirm(d)} aria-label={`Eliminar ${d.title}`}>
                     Eliminar
                   </button>
                 </div>

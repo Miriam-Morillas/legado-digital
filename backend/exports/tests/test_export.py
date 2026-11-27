@@ -94,3 +94,16 @@ def test_unauthenticated():
     from rest_framework.test import APIClient
 
     assert APIClient().get("/api/v1/export/").status_code == 401
+
+
+def test_history_is_complete(world):
+    """La exportación es una copia de los datos propios: el historial no se recorta (antes se cortaba en 500)."""
+    from core.models import AuditEvent, record
+
+    ana = User.objects.get(email="ana@prueba.test")
+    for _ in range(520):
+        record("comprobacion.confirmada", actor=ana)
+    expected = AuditEvent.objects.filter(owner=ana).count()
+    data = json.loads(unzip(world["ana"].get("/api/v1/export/")).read("datos.json"))
+    assert expected > 500
+    assert len(data["historial"]) == expected

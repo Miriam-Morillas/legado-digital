@@ -437,6 +437,9 @@ try {
     const done = Number((await guide.getByText(/de 6 pasos completados/).innerText()).split(" ")[0]);
     assert.equal(Number(await guide.getByRole("progressbar").getAttribute("aria-valuenow")), done);
     assert.equal(await guide.locator(".step-state--hecho").count(), done);
+    // Los pasos hechos son compactos (acción como enlace) y los pendientes conservan su botón
+    assert.equal(await guide.locator(".guide__step--hecho .btn--link").count(), done);
+    assert.equal(await guide.locator(".guide__step:not(.guide__step--hecho) .btn--secondary").count(), 6 - done);
     // «Cómo funciona» sigue disponible, plegado
     await guide.getByText("Cómo funciona").click();
     await guide.getByText(/Mientras confirmes que estás bien, nadie recibe nada/).waitFor();

@@ -124,7 +124,7 @@ class ExportView(APIView):
             "servicio": contract_body(contract_for(user)),
             "historial": [
                 {"fecha": iso(e.created_at), "accion": EVENT_LABELS.get(e.action, e.action)}
-                for e in AuditEvent.objects.filter(owner=user)[:500]
+                for e in AuditEvent.objects.filter(owner=user).iterator()  # completo: es una copia de los datos propios
             ],
         }
         buf = io.BytesIO()

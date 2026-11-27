@@ -15,7 +15,7 @@ Primera versión de demostración. **Nombre provisional y datos ficticios:** no 
 
 | Archivo | Sistema | SHA-256 |
 | --- | --- | --- |
-| `legado-digital-0.1.0-win-x64.exe` | Windows 10/11, 64 bits | `6ef3abf6be77f75b549722d3c975862a2f204bfe89745c49afa4216ba39873cb` |
+| `legado-digital-0.1.0-win-x64.exe` | Windows 10/11, 64 bits | `24d04043086328fd28f65dcb365503ddffa9b8669871fea814f9586e95c03f29` |
 | `legado-digital-0.1.0-linux-amd64.deb` | Ubuntu/Lubuntu 22.04 o posterior (recomendado en Linux) | `6b670db879ed5358c0111febdffb8ae2be8a7020df22ccff3f3e3a339b4cf7ca` |
 | `legado-digital-0.1.0-linux-x86_64.AppImage` | Otras distribuciones de 64 bits | `9f51b738f97b265565c199f6bd61678f6d41a5a639d6da137158ea79a8a33e0e` |
 

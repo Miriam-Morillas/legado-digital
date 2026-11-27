@@ -227,7 +227,7 @@ export function InventoryView() {
                     </button>
                     <button
                       type="button"
-                      className="btn btn--secondary"
+                      className="btn btn--danger-quiet"
                       onClick={() => setConfirming(item)}
                       aria-label={`Eliminar ${item.name}`}
                     >

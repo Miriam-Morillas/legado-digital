@@ -1,5 +1,6 @@
 // Revisión visual: capturas de las pantallas principales a 1366×768, 1920×1080, ventana estrecha y zoom 125/150/200 %,
-// con comprobaciones automáticas: sin desplazamiento horizontal, cabecera y menú fijos (solo se desplaza el contenido)
+// con comprobaciones automáticas: sin desplazamiento horizontal, cabecera y menú fijos (solo se desplaza el contenido),
+// el menú lateral entero a la vista
 // y menú plegable en ventana estrecha. El zoom de Electron aproxima el escalado de Windows (no lo sustituye).
 // Uso: pnpm run test:e2e:pantallas  (capturas en tests/e2e/output/pantallas; base «legado_e2e_pantallas»)
 import assert from "node:assert/strict";
@@ -58,6 +59,20 @@ const metrics = () =>
       horizontal: document.documentElement.scrollWidth - document.documentElement.clientWidth,
       pageScrolls: document.scrollingElement.scrollHeight - document.scrollingElement.clientHeight,
       headerMoved: after - top,
+      // el menú lateral cabe entero (con «Bloquear ahora» y «Cerrar sesión») cuando está fijo a la izquierda
+      sidebarOverflow: (() => {
+        const nav = document.querySelector("nav.sidebar");
+        return nav && getComputedStyle(nav).position !== "absolute" ? nav.scrollHeight - nav.clientHeight : 0;
+      })(),
+      // «Bloquear ahora» y «Cerrar sesión» se ven sin desplazar el menú (si el menú está fijo a la izquierda)
+      accountHidden: (() => {
+        const nav = document.querySelector("nav.sidebar");
+        if (!nav || getComputedStyle(nav).position === "absolute") return [];
+        const box = nav.getBoundingClientRect();
+        return [...nav.querySelectorAll(".sidebar__actions button")]
+          .filter((b) => { const r = b.getBoundingClientRect(); return r.top < box.top || r.bottom > box.bottom + 0.5; })
+          .map((b) => b.textContent.trim());
+      })(),
     };
     if (main) main.scrollTop = 0;
     return res;
@@ -100,9 +115,28 @@ try {
         assert.equal(m.horizontal, 0, `${file}: desplazamiento horizontal de ${m.horizontal}px`);
         assert.equal(m.pageScrolls, 0, `${file}: se desplaza la ventana entera (debería ser solo el contenido)`);
         assert.equal(m.headerMoved, 0, `${file}: la cabecera se ha movido`);
+        assert.equal(m.sidebarOverflow, 0, `${file}: el menú lateral no cabe (${m.sidebarOverflow}px ocultos)`);
+        assert.deepEqual(m.accountHidden, [], `${file}: no se ven ${m.accountHidden.join(", ")}`);
       }
     });
   }
+
+  await step("1366×680 (portátil con barra de tareas): «Bloquear ahora» y «Cerrar sesión» siempre a la vista", async () => {
+    await setSize(1366, 680);
+    await setZoom(1);
+    await visit("Mi legado", "1366x680-mi-legado");
+    await page.evaluate(() => { document.querySelector("nav.sidebar").scrollTop = 0; });
+    const m = await metrics();
+    assert.deepEqual(m.accountHidden, [], `no se ven ${m.accountHidden.join(", ")}`);
+    assert.equal(m.horizontal, 0);
+    // Con el teclado: el último enlace del menú, al recibir el foco, no queda tapado por el bloque fijo (WCAG 2.4.11)
+    await page.locator("nav.sidebar").getByRole("button", { name: "Ayuda", exact: true }).focus();
+    const gap = await page.evaluate(() => {
+      const link = document.activeElement.getBoundingClientRect();
+      return document.querySelector(".sidebar__account").getBoundingClientRect().top - link.bottom;
+    });
+    assert.ok(gap >= 0, `«Ayuda» con el foco queda ${-gap}px debajo del bloque de la cuenta`);
+  });
 
   await step("ventana estrecha (760×700): el menú se repliega y se abre con «Menú» sin perder secciones", async () => {
     await setSize(760, 700);

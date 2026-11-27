@@ -21,11 +21,17 @@ export function freePort() {
   });
 }
 
+/**
+ * Python escribe en UTF-8 aunque la consola use otra página de códigos (en Windows, cp1252 desde Git Bash):
+ * sin esto, «revisión» llega como «revisi�n» y las comprobaciones de texto fallan según desde dónde se lancen.
+ */
+const PY_ENV = { PYTHONIOENCODING: "utf-8", PYTHONUTF8: "1" };
+
 /** Ejecuta un comando de gestión del backend (por ejemplo, el reloj de la demo o el planificador). */
 export function manage(args, extraEnv = {}) {
   const r = spawnSync(python, ["manage.py", ...args], {
     cwd: backendDir,
-    env: { ...process.env, DJANGO_ENV: "development", ...extraEnv },
+    env: { ...process.env, ...PY_ENV, DJANGO_ENV: "development", ...extraEnv },
     encoding: "utf8",
   });
   if (r.status !== 0) throw new Error(`manage.py ${args.join(" ")} ha fallado:\n${r.stderr}`);
@@ -37,7 +43,7 @@ export function manage(args, extraEnv = {}) {
  * los datos ni la fecha de la base de datos de la demo. Devuelve las variables para usarla.
  */
 export function freshTestDatabase(name = "legado_e2e") {
-  const r = spawnSync(python, ["-I", path.join(here, "prepare_db.py"), name], { cwd: backendDir, encoding: "utf8", env: process.env });
+  const r = spawnSync(python, ["-I", path.join(here, "prepare_db.py"), name], { cwd: backendDir, encoding: "utf8", env: { ...process.env, ...PY_ENV } });
   if (r.status !== 0) throw new Error(`No se ha podido preparar la base de datos de pruebas:\n${r.stderr}`);
   const env = { POSTGRES_DB: name };
   manage(["migrate", "--noinput"], env);
@@ -49,7 +55,7 @@ export async function startBackend(port, extraEnv = {}) {
   manage(["create_keys"], extraEnv);
   const proc = spawn(python, ["manage.py", "runserver", `127.0.0.1:${port}`, "--noreload"], {
     cwd: backendDir,
-    env: { ...process.env, DJANGO_ENV: "development", ...extraEnv },
+    env: { ...process.env, ...PY_ENV, DJANGO_ENV: "development", ...extraEnv },
     stdio: ["ignore", "pipe", "pipe"],
   });
   let log = "";
