@@ -61,6 +61,13 @@ node tests/e2e/packaged.e2e.mjs <AppImage o .exe>   # prueba del paquete; abre l
 
 Versión real y demo en Windows: «Iniciar Legado Digital.cmd» (`LEGADO_MODE=real`, base `legado_real`) e «Iniciar demo.cmd» (base `legado`), en la raíz del proyecto.
 
+## Harness (`.claude/`)
+
+- `settings.json`: niega leer `.env`, el llavero, `var/real` y `cuentas-demo.txt`, el `push --force` y cambiar la visibilidad del repositorio (es privado). Pregunta antes de cada `git push` o `gh release`.
+- Hook tras editar (`hooks/comprobar-tras-editar.mjs`): `typecheck` si se toca `desktop/src`, sintaxis si se toca un `.py` y JSON válido en `config/brand.json` y `web/data`. Si falla, devuelve el error para corregirlo.
+- `/verificar`: todas las pruebas en orden. Subagente `revisor`: revisa un cambio contra las reglas 5-8, 15 y 16.
+- Si un fallo se repite, se corrige aquí (regla, hook o prueba), no solo en el código.
+
 ## Reglas que se mantienen entre sesiones
 
 1. Programa archivos reales y ejecútalos. Una función está completa cuando funciona en la interfaz, en el backend y al guardar datos.

@@ -54,7 +54,8 @@ try {
   console.log("ok    abre su ventana y explica que no hay backend");
 
   backend = await startBackend(backendPort);
-  await page.getByRole("button", { name: "Reintentar ahora" }).click();
+  // La app vuelve a comprobar sola cada 3 s: puede reconectarse antes de que pulsemos el botón.
+  await page.getByRole("button", { name: "Reintentar ahora" }).click({ timeout: 5_000 }).catch(() => {});
   await waitKind("ok");
   await page.getByRole("heading", { name: "Iniciar sesión" }).waitFor({ timeout: 15_000 });
   await page.screenshot({ path: path.join(shots, "empaquetada-conectada.png") });

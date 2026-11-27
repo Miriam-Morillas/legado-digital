@@ -20,5 +20,6 @@ web/downloads/*
 desktop/dist/
 desktop/release/
 
-# Ajustes locales de la herramienta de desarrollo (pueden tener rutas o permisos de este equipo)
-.claude/
+# Ajustes locales de la herramienta de desarrollo (rutas o permisos de este equipo). El harness compartido
+# (.claude/settings.json, hooks, comandos y agentes) sí se versiona.
+.claude/settings.local.json

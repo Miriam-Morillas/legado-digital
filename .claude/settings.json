@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "permissions": {
+    "deny": [
+      "Read(./.env)",
+      "Read(./backend/.env)",
+      "Read(./backend/var/llavero/**)",
+      "Read(./backend/var/real/**)",
+      "Read(./backend/var/cuentas-demo.txt)",
+      "Bash(git push --force*)",
+      "Bash(git push -f*)",
+      "Bash(gh repo edit*visibility*)",
+      "PowerShell(git push --force*)",
+      "PowerShell(git push -f*)",
+      "PowerShell(gh repo edit*visibility*)"
+    ],
+    "ask": [
+      "Bash(git push*)",
+      "PowerShell(git push*)",
+      "Bash(gh release*)",
+      "PowerShell(gh release*)"
+    ]
+  },
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/comprobar-tras-editar.mjs\"",
+            "timeout": 120
+          }
+        ]
+      }
+    ]
+  }
+}
