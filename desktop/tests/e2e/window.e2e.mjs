@@ -188,7 +188,7 @@ try {
   });
 
   await step("crear una cuenta valida la contraseña y entra en «Mi legado»", async () => {
-    await page.getByRole("button", { name: "Soy nuevo" }).click();
+    await page.getByRole("button", { name: "Es mi primera vez" }).click();
     await page.getByLabel(/^Nombre visible/).fill("Prueba E2E");
     await page.getByLabel(/^Correo electrónico/).fill(email);
     await page.getByLabel(/^Contraseña/).fill("corta");
@@ -431,7 +431,7 @@ try {
     const guide = page.getByTestId("guide");
     await guide.getByText(/de 6 pasos completados/).waitFor();
     const text = await guide.innerText();
-    assert.match(await guide.locator("li").first().innerText(), /Hecho[\s\S]*Haz tu inventario/); // ya hay elementos
+    assert.match(await guide.locator("li").first().innerText(), /Haz tu inventario[\s\S]*Hecho/); // ya hay elementos
     assert.match(text, /\d+ paquetes?/); // el paquete preparado en el paso anterior
     // El progreso sale del estado real y coincide con el texto
     const done = Number((await guide.getByText(/de 6 pasos completados/).innerText()).split(" ")[0]);

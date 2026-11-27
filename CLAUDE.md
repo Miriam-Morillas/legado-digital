@@ -13,6 +13,8 @@ npm run web:test            # node --test "web/tests/*.test.mjs"  (20 pruebas)
 npm run web:browser-check   # Chrome con Playwright; ver cabecera del script
 npm run design:logo         # regenera SVG, PNG e ICO (en Windows: python design/make_logo.py y python design/make_icons.py; sin rsvg-convert usa Electron)
 npm run design:contrast     # comprueba el contraste de la paleta
+npm run check:huellas       # las huellas SHA-256 de las notas de versión y del USB coinciden con los archivos
+npm run linux:paquetes      # desde Git Bash con Docker: .deb y AppImage probados, carpeta del USB y huellas
 ```
 
 Backend (`cd backend`, con `.venv` activado y PostgreSQL en marcha; ver `backend/README.md`):
@@ -63,9 +65,11 @@ Versión real y demo en Windows: «Iniciar Legado Digital.cmd» (`LEGADO_MODE=re
 
 ## Harness (`.claude/`)
 
-- `settings.json`: niega leer `.env`, el llavero, `var/real` y `cuentas-demo.txt`, el `push --force` y cambiar la visibilidad del repositorio (es privado). Pregunta antes de cada `git push` o `gh release`.
+- `settings.json`: niega leer o escribir `.env`, el llavero, `var/real` y `cuentas-demo.txt`, el `push --force` y cambiar la visibilidad del repositorio (es privado). Pregunta antes de cada `git push` o `gh release`.
 - Hook tras editar (`hooks/comprobar-tras-editar.mjs`): `typecheck` si se toca `desktop/src`, sintaxis si se toca un `.py` y JSON válido en `config/brand.json` y `web/data`. Si falla, devuelve el error para corregirlo.
 - `/verificar`: todas las pruebas en orden. Subagente `revisor`: revisa un cambio contra las reglas 5-8, 15 y 16.
+- `/paquetes-linux` (o `npm run linux:paquetes`): paquetes de Linux con Docker, carpeta del USB y huellas. `npm run check:huellas` comprueba que las huellas SHA-256 de las notas de versión y del USB coinciden con los archivos.
+- Skill `interfaz`: colores, iconos, jerarquía de botones y tono. Cárgala antes de tocar pantallas.
 - Si un fallo se repite, se corrige aquí (regla, hook o prueba), no solo en el código.
 - Todo esto solo se carga si Claude Code se abre en esta carpeta (`Documents\legado-digital`). Desde otra carpeta, ejecuta `node .claude/hooks/comprobar-tras-editar.mjs` a mano o `/verificar` antes de dar algo por terminado.
 - La revisión de pantallas (`pnpm run test:e2e:pantallas`) comprueba que el menú lateral quepa a 1366×768 y que «Bloquear ahora» y «Cerrar sesión» se vean a 1366×680.

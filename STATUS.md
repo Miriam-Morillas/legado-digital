@@ -19,6 +19,29 @@ Mínimos: **21 verificados** (M01-M03, M05-M22) y **1 bloqueado externamente** (
 
 Entorno de las pruebas de hoy: Windows 11 Home 26H2 (compilación 26300.9974), Python 3.13.14, Node 24.18.0, pnpm 12.21.0 y PostgreSQL 19.0 en el puerto 5433. Proyecto en la carpeta `Documents\legado-digital` de la cuenta de Windows.
 
+## Portada e identidad visual (27-11-2026, noche)
+
+Petición: la app resultaba sosa al entrar. Autocrítica de la idea: una página de inicio aparte añadiría un clic y un quinto apartado (regla 3), así que la portada es la parte de arriba de «Mi legado» y la pantalla de acceso. El tono es sereno (diario, sobre, llave, corazón), sin motivos fúnebres ni emojis, y los iconos siempre van con texto. El icono de la app no cambia.
+- **Portada de «Mi legado»:** saludo con el nombre, frase según el progreso, anillo de progreso (`role=progressbar` con `aria-valuetext`), ilustración del diario en SVG propio e insignia con icono para cada paso.
+- **Iconos propios** (`desktop/src/renderer/icons.tsx`): en el menú, en los títulos de los cuatro apartados y en las acciones principales (añadir, subir, preparar paquete, «Estoy bien», bloquear).
+- **Acceso:** presentación con la ilustración y el lema de `config/brand.json`. «Soy nuevo» pasa a «Es mi primera vez».
+- **Harness:**
+  - Los scripts de Linux pasan al repositorio (`scripts/linux/`, `npm run linux:paquetes`, comando `/paquetes-linux`): antes estaban en una carpeta temporal.
+  - Las pruebas que fallan detienen la construcción.
+  - El USB excluye `.env*`, claves y bases locales.
+  - Nuevo sensor `npm run check:huellas`: falla si una huella no coincide o si no ha podido comprobar nada.
+  - Nueva skill `interfaz` con las convenciones visuales.
+  - Se prohíbe escribir en los archivos de secretos.
+- **Revisor:** detectó 8 puntos, todos corregidos o anotados:
+  - una prueba que iba a fallar;
+  - pruebas fallidas que no detenían la construcción;
+  - falsos verdes del sensor de huellas;
+  - filtro de secretos del USB;
+  - contraste justo del rótulo «Tu plan»;
+  - nombre accesible de la portada;
+  - la prueba de bloqueo no buscaba el saludo;
+  - documentación pendiente.
+
 ## Autocrítica full stack y UX/UI (27-11-2026, noche)
 
 Diagnóstico de 8 hallazgos; aplicados 4, cada uno con su sensor. Revisado después por el subagente `revisor`.

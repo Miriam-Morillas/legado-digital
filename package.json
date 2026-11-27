@@ -10,6 +10,8 @@
     "web:test": "node --test \"web/tests/*.test.mjs\"",
     "web:browser-check": "node web/tests/responsive-check.mjs",
     "design:logo": "python3 design/make_logo.py && python3 design/make_icons.py",
-    "design:contrast": "python3 design/check_contrast.py --check"
+    "design:contrast": "python3 design/check_contrast.py --check",
+    "check:huellas": "node scripts/comprobar-huellas.mjs",
+    "linux:paquetes": "bash scripts/linux/construir.sh && bash scripts/linux/preparar-usb.sh && node scripts/comprobar-huellas.mjs"
   }
 }

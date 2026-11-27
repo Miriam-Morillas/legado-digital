@@ -68,7 +68,7 @@ try {
   });
 
   await step("registro: código de recuperación una sola vez y bienvenida", async () => {
-    await page.getByRole("button", { name: "Soy nuevo" }).click();
+    await page.getByRole("button", { name: "Es mi primera vez" }).click();
     assert.doesNotMatch(await page.locator("main").innerText(), /datos ficticios/);
     await page.getByLabel(/^Nombre visible/).fill("Persona Real");
     await page.getByLabel(/^Correo electrónico/).fill(email);

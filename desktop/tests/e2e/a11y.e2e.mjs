@@ -118,7 +118,7 @@ let crashed = null;
 try {
   await page.getByRole("heading", { name: "Iniciar sesión" }).waitFor({ timeout: 20_000 });
   await audit("acceso · iniciar sesión");
-  await page.getByRole("button", { name: "Soy nuevo" }).click();
+  await page.getByRole("button", { name: "Es mi primera vez" }).click();
   await audit("acceso · registro");
   await page.getByRole("button", { name: "Ya tengo cuenta" }).click();
   await page.getByRole("button", { name: "He olvidado mi contraseña" }).click();

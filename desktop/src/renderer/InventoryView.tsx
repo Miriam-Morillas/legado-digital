@@ -10,6 +10,7 @@ import {
   type PlannedAction,
 } from "../shared/types";
 import { ErrorBox, Field, formatDate, getBridge, todayIso } from "./ui";
+import { Icon } from "./icons";
 
 const EMPTY: InventoryInput = {
   name: "",
@@ -80,6 +81,9 @@ export function InventoryView() {
     <section aria-labelledby="titulo-seccion">
       <div className="section-head">
         <h1 id="titulo-seccion" tabIndex={-1}>
+          <span className="title-icon">
+            <Icon name="legado" size={24} />
+          </span>
           Mi legado
         </h1>
         <button
@@ -89,6 +93,7 @@ export function InventoryView() {
           onClick={() => setEditing({ mode: "new" })}
           disabled={editing !== null}
         >
+          <Icon name="mas" />
           Añadir elemento
         </button>
       </div>

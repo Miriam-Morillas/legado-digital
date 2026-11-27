@@ -14,26 +14,27 @@ import { PeopleView } from "./PeopleView";
 import { ReceivedView } from "./ReceivedView";
 import { ReviewView } from "./ReviewView";
 import { ServiceView } from "./ServiceView";
+import { Icon, type IconName } from "./icons";
 import { ErrorBox, getBridge } from "./ui";
 
-const SECTIONS = [
-  { id: "legado", label: "Mi legado" },
-  { id: "personas", label: "Personas de confianza" },
-  { id: "documentos", label: "Documentos" },
-  { id: "actividad", label: "Actividad" },
-] as const;
+const SECTIONS: readonly NavItem[] = [
+  { id: "legado", label: "Mi legado", icon: "legado" },
+  { id: "personas", label: "Personas de confianza", icon: "personas" },
+  { id: "documentos", label: "Documentos", icon: "documentos" },
+  { id: "actividad", label: "Actividad", icon: "actividad" },
+];
 /** Opciones secundarias (SPEC D-06), agrupadas por su propósito para que el menú se entienda de un vistazo. */
-type NavItem = { id: string; label: string };
+type NavItem = { id: string; label: string; icon: IconName };
 type NavGroup = { title: string; items: readonly NavItem[] };
 const SECONDARY_GROUPS: readonly NavGroup[] = [
-  { title: "Lo que recibes", items: [{ id: "recibidos", label: "Paquetes recibidos" }, { id: "invitaciones", label: "Invitaciones recibidas" }] },
-  { title: "Orientación y seguridad", items: [{ id: "orientacion", label: "Necesito orientación" }, { id: "avisos", label: "Avisos de seguridad" }] },
-  { title: "Tu cuenta", items: [{ id: "cuenta", label: "Mi cuenta" }, { id: "servicio", label: "Servicio y exportación" }, { id: "ayuda", label: "Ayuda" }] },
+  { title: "Lo que recibes", items: [{ id: "recibidos", label: "Paquetes recibidos", icon: "recibidos" }, { id: "invitaciones", label: "Invitaciones recibidas", icon: "invitaciones" }] },
+  { title: "Orientación y seguridad", items: [{ id: "orientacion", label: "Necesito orientación", icon: "orientacion" }, { id: "avisos", label: "Avisos de seguridad", icon: "avisos" }] },
+  { title: "Tu cuenta", items: [{ id: "cuenta", label: "Mi cuenta", icon: "cuenta" }, { id: "servicio", label: "Servicio y exportación", icon: "servicio" }, { id: "ayuda", label: "Ayuda", icon: "ayuda" }] },
 ];
 /** Revisora y aseguradora: su pantalla de trabajo y, después, los mismos grupos de ayuda y cuenta. */
 const OTHER_GROUPS: readonly NavGroup[] = [
-  { title: "Orientación y seguridad", items: [{ id: "orientacion", label: "Necesito orientación" }, { id: "avisos", label: "Avisos de seguridad" }] },
-  { title: "Tu cuenta", items: [{ id: "cuenta", label: "Mi cuenta" }, { id: "ayuda", label: "Ayuda" }] },
+  { title: "Orientación y seguridad", items: [{ id: "orientacion", label: "Necesito orientación", icon: "orientacion" }, { id: "avisos", label: "Avisos de seguridad", icon: "avisos" }] },
+  { title: "Tu cuenta", items: [{ id: "cuenta", label: "Mi cuenta", icon: "cuenta" }, { id: "ayuda", label: "Ayuda", icon: "ayuda" }] },
 ];
 type SectionId = string;
 
@@ -101,6 +102,7 @@ export function Workspace(props: {
                     aria-current={section === s.id ? "page" : undefined}
                     onClick={() => go(s.id)}
                   >
+                    <Icon name={s.icon} />
                     {s.label}
                   </button>
                 </li>
@@ -118,6 +120,7 @@ export function Workspace(props: {
                   aria-current={section === "principal" ? "page" : undefined}
                   onClick={() => go("principal")}
                 >
+                  <Icon name="principal" />
                   {user.role === "revisor" ? "Casos de revisión" : "Servicios"}
                 </button>
               </li>
@@ -137,6 +140,7 @@ export function Workspace(props: {
           </p>
           <div className="sidebar__actions">
             <button type="button" className="btn btn--secondary" onClick={props.onLock} title="La app pedirá tu contraseña para seguir">
+              <Icon name="candado" size={18} />
               Bloquear ahora
             </button>
             <button type="button" className="btn btn--link sidebar__logout" onClick={() => void logout()} disabled={leaving}>
@@ -183,7 +187,7 @@ export function Workspace(props: {
         ) : user.role === "aseguradora" ? (
           <InsurerView />
         ) : section === "legado" ? (
-          <LegacyView onGo={setSection} />
+          <LegacyView onGo={setSection} userName={user.display_name} />
         ) : section === "actividad" ? (
           <ActivityView />
         ) : section === "personas" ? (
@@ -222,6 +226,7 @@ function NavGroups(props: { groups: readonly NavGroup[]; section: string; onSele
                     aria-current={props.section === i.id ? "page" : undefined}
                     onClick={() => props.onSelect(i.id)}
                   >
+                    <Icon name={i.icon} size={18} />
                     {i.label}
                   </button>
                 </li>

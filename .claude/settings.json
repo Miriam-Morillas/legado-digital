@@ -12,7 +12,17 @@
       "Bash(gh repo edit*visibility*)",
       "PowerShell(git push --force*)",
       "PowerShell(git push -f*)",
-      "PowerShell(gh repo edit*visibility*)"
+      "PowerShell(gh repo edit*visibility*)",
+      "Edit(./.env)",
+      "Edit(./backend/.env)",
+      "Edit(./backend/var/llavero/**)",
+      "Edit(./backend/var/real/**)",
+      "Edit(./backend/var/cuentas-demo.txt)",
+      "Write(./.env)",
+      "Write(./backend/.env)",
+      "Write(./backend/var/llavero/**)",
+      "Write(./backend/var/real/**)",
+      "Write(./backend/var/cuentas-demo.txt)"
     ],
     "ask": [
       "Bash(git push*)",

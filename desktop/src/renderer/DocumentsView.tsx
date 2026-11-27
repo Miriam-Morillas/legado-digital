@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from "react"
 
 import type { ApiError, DocumentItem, DocumentMeta } from "../shared/types";
 import { ErrorBox, Field, formatDate, getBridge } from "./ui";
+import { Icon } from "./icons";
 
 type Confirm = DocumentItem | null;
 
@@ -50,9 +51,13 @@ export function DocumentsView() {
     <section aria-labelledby="titulo-seccion">
       <div className="section-head">
         <h1 id="titulo-seccion" tabIndex={-1}>
+          <span className="title-icon">
+            <Icon name="documentos" size={24} />
+          </span>
           Documentos
         </h1>
         <button ref={addButton} type="button" className="btn" onClick={() => setUploading(true)} disabled={uploading || editing !== null}>
+          <Icon name="subir" />
           Subir documento
         </button>
       </div>

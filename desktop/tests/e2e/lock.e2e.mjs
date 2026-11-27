@@ -102,7 +102,7 @@ try {
     await page.getByRole("button", { name: "Bloquear ahora" }).click();
     await page.getByRole("heading", { name: "La app está bloqueada" }).waitFor();
     const html = await page.content();
-    assert.doesNotMatch(html, /Todavía no has añadido nada|Tu plan, paso a paso|Personas de confianza/);
+    assert.doesNotMatch(html, /Todavía no has añadido nada|Hola, |pasos completados|Personas de confianza/);
     assert.equal(await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].getTitle()), "Legado Digital");
   });
 } finally {

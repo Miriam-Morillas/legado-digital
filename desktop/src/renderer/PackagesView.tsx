@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from "react"
 
 import type { ApiError, DocumentItem, InventoryItem, Package, PackageInput, TrustedPerson } from "../shared/types";
 import { ErrorBox, Field, getBridge } from "./ui";
+import { Icon } from "./icons";
 
 type Mode = { kind: "list" } | { kind: "new" } | { kind: "edit"; pkg: Package } | { kind: "view"; pkg: Package };
 
@@ -53,6 +54,7 @@ export function PackagesView() {
           Paquetes
         </h1>
         <button ref={addButton} type="button" className="btn" onClick={() => setMode({ kind: "new" })}>
+          <Icon name="paquete" />
           Preparar paquete
         </button>
       </div>

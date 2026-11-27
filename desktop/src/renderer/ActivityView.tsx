@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import type { ActivityEvent, ApiError, Continuity } from "../shared/types";
 import { useMode } from "./mode";
 import { ErrorBox, formatDate, formatDateTime, getBridge } from "./ui";
+import { Icon } from "./icons";
 
 const INTERVALS = [7, 30, 90, 180];
 
@@ -67,6 +68,9 @@ export function ActivityView() {
   return (
     <section aria-labelledby="titulo-seccion">
       <h1 id="titulo-seccion" tabIndex={-1}>
+          <span className="title-icon">
+            <Icon name="actividad" size={24} />
+          </span>
         Actividad
       </h1>
       <p className="intro">
@@ -128,6 +132,7 @@ export function ActivityView() {
           )}
           <div className="actions">
             <button type="button" className="btn btn--big" onClick={() => void confirm()} disabled={busy}>
+              <Icon name="bien" size={22} />
               {busy ? "Confirmando…" : "Estoy bien · Confirmar actividad"}
             </button>
           </div>

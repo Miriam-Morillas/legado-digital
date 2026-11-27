@@ -3,6 +3,8 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import type { ApiError, Persistence, User } from "../shared/types";
 import { useMode } from "./mode";
 import { ErrorBox, Field, getBridge } from "./ui";
+import brand from "../../../config/brand.json";
+import { Journal } from "./GuideCard";
 
 type Mode = "login" | "register" | "forgot" | "reset" | "recover" | "code";
 
@@ -31,6 +33,13 @@ export function AuthScreen({ persistence, onSignedIn }: { persistence: Persisten
 
   return (
     <main className="content content--narrow" id="contenido">
+      {(mode === "login" || mode === "register") && (
+        <div className="welcome-brand">
+          <Journal className="welcome-brand__art" />
+          <p className="welcome-brand__slogan">{brand.slogan}</p>
+          <p className="welcome-brand__text">Ordena lo importante y decide quién recibe qué. Nada se entrega sin una revisión.</p>
+        </div>
+      )}
       <h1 ref={heading} tabIndex={-1}>
         {titles[mode]}
       </h1>
@@ -40,7 +49,7 @@ export function AuthScreen({ persistence, onSignedIn }: { persistence: Persisten
             Ya tengo cuenta
           </button>
           <button type="button" className="tab" aria-current={mode === "register" ? "page" : undefined} onClick={() => go("register")}>
-            Soy nuevo
+            Es mi primera vez
           </button>
         </nav>
       )}
