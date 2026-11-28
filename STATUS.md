@@ -31,6 +31,10 @@ Autorizada por la persona responsable (regla 13). Detalle en SECURITY §6 ter.
 - **Instaladores:** Windows 127.353.817 bytes, SHA-256 `235842fb…0ef2c66`, instalado en silencio. `.deb` `3de1771e…7ee7024` y AppImage `e4c8a6d8…1002f75`, probados 4/4 en Debian 12; `para-lubuntu/` actualizada. `check:huellas` 5/5.
 - Pendiente: la prueba en Lubuntu (M04).
 
+## Decisión: uso solo en local (28-11-2026)
+
+La app y su servidor funcionan en el mismo ordenador (servidor en `127.0.0.1`). Documentado en SPEC §11 quinquies, SECURITY §5 bis y README, con sus consecuencias: el planificador solo avanza con el equipo encendido, el llavero está en el mismo equipo (se recomienda cifrado de disco y copia del llavero aparte) y las personas de confianza usan ese equipo. Un servidor accesible desde fuera sería otra fase.
+
 ## Rediseño «cuaderno de legado» y verificación en dos pasos (28-11-2026)
 
 Encargo de rediseño de la persona responsable (prioridad: que la app no sea sosa) y MFA autorizado (regla 13). «Si no es seguro, no se hace»: Wazuh, la búsqueda de correos en filtraciones y una base propia de filtraciones siguen fuera.

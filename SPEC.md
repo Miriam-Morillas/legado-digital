@@ -208,6 +208,16 @@ Se adelantan dos piezas de `ROADMAP.md` 2.0, con sus mismas condiciones:
 - **E01 Asistente «Necesito orientación».** Conversación guiada dentro de la app que pregunta una cosa cada vez y responde con contenido **preparado y revisado**, sin IA ni proveedor externo: siguiente paso, para qué sirve, documentación, dónde se tramita (enlace oficial) y fecha de comprobación de la fuente. Plazos solo si los respalda la fuente. Primer alcance: España, trámites generales tras un fallecimiento y cuentas digitales. Lista de tareas propia («pendiente», «en curso», «hecho»), que es una anotación del usuario y no prueba de nada. No pide DNI ni documentos, no da acceso a ningún legado, no activa revisiones ni entregas y deriva a un profesional lo que no sea general. Rotulado como demo y no como asesoramiento jurídico.
 - **E02 Avisos de seguridad de INCIBE.** El servidor lee los canales RSS oficiales comprobados el 25-11-2026 (`https://www.incibe.es/ciudadania/avisos/feed` para ciudadanía e `https://www.incibe.es/incibe-cert/alerta-temprana/avisos/feed` para INCIBE-CERT), con lista cerrada de direcciones, tiempo y tamaño máximos y rechazo de XML con DOCTYPE. Guarda título, enlace, fecha, fuente y un resumen en texto plano, sin duplicados. La app los muestra con su autoría y enlace, el estado de la última sincronización (un fallo se muestra como tal) y «relevancia posible» cuando un aviso nombra un servicio del inventario del usuario; nunca afirma que su equipo sea vulnerable. No envía datos del usuario a INCIBE.
 
+## 11 quinquies. Uso solo en local (28-11-2026, decisión de la persona responsable)
+
+La app y su servidor funcionan **en el mismo ordenador**, sin un servicio en internet:
+
+- El servidor escucha solo en `127.0.0.1` (en Windows con `serve_local`; en Linux, Docker Compose publica el puerto solo en `127.0.0.1`). No es accesible desde otros equipos de la red ni desde internet. La app rechaza servidores de fuera del equipo que no usen `https://`.
+- Los datos, los documentos cifrados y el llavero se quedan en ese equipo. Las únicas conexiones a internet las pide la persona usuaria: «Actualizar» los avisos de INCIBE y «Comprobar en filtraciones conocidas».
+- Todas las cuentas (titular, personas de confianza y, en la demo, revisora) usan la app en ese mismo equipo: cada una con su correo y su contraseña.
+- Consecuencias que se dicen con claridad (SECURITY §5 bis): el planificador solo avanza con el equipo encendido; el llavero está en el mismo equipo que los documentos (se recomienda el cifrado del disco); las copias de seguridad son responsabilidad de la persona usuaria.
+- Un servidor accesible desde fuera (para que familiares en otras casas reciban sus paquetes) sería **otra fase**, con requisitos propios: HTTPS, correo saliente real, revisoras con MFA, copias y supervisión. No forma parte de esta versión.
+
 ## 12. Fuera de alcance
 
 Red social, memoriales públicos, avatares, blockchain, asesoramiento jurídico automatizado, panel web de gestión, pagos reales, correo real, dominios, hosting y firma de binarios. Un chatbot con IA, la protección de cuentas y la monitorización son planificación futura: ver `ROADMAP.md`. No se anunciarán como disponibles.

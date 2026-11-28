@@ -106,6 +106,8 @@ docs/               prompt original y texto del PDF
 
 ## Alcance honesto
 
+- **Solo en local.** La app y su servidor funcionan en el mismo ordenador (el servidor escucha solo en `127.0.0.1`); los datos, los documentos cifrados y el llavero no salen de él. Todas las cuentas usan ese equipo. Con el equipo apagado, las comprobaciones y avisos no avanzan. Recomendado: cifrado del disco y una copia del llavero y de los datos fuera del equipo. Un servidor accesible desde fuera sería otra fase (ver `SPEC.md` §11 quinquies y `SECURITY.md` §5 bis).
+
 - **Datos ficticios.** Pagos, correos y la verificación y entrega por fallecimiento son simulaciones rotuladas; no se cobra ni se envía nada real.
 - **Sin entregas por inactividad.** La falta de respuesta nunca entrega información por sí sola: hace falta la aprobación de una revisora.
 - **Aseguradora sin acceso.** La aseguradora nunca ve contenido privado.

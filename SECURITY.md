@@ -70,6 +70,14 @@ Implementado para los documentos en `backend/documents/crypto.py` y, desde el 23
 
 Cifrada como los mensajes, con su propia versión en los datos asociados. El titular no puede volver a leerla. Se copia cifrada a la concesión al entregar. El destinatario solo puede verla tras abrir su paquete con el código, una vez y durante 24 horas; al verla o al caducar se borra el contenido (`blob` vacío). Probado en `continuity/tests` (`TestOneTimeSecret`) y en `test:e2e:entrega`. Límites: hasta que se abre, el operador con el llavero podría descifrarla, y las copias de seguridad anteriores al borrado la conservan cifrada.
 
+## 5 bis. Uso solo en local (decisión del 28-11-2026; ver SPEC §11 quinquies)
+
+- **Superficie de red mínima:** el servidor solo escucha en `127.0.0.1`. Nada llega desde otros equipos; las únicas salidas a internet las inicia la persona usuaria (avisos de INCIBE y comprobación de contraseñas por k-anonimato).
+- **El llavero está en el mismo equipo** que la base de datos y los documentos. El cifrado protege frente a quien copie solo la base de datos o los archivos, pero no frente a quien tenga el equipo entero con acceso de administrador. Recomendado: cifrado de disco (BitLocker en Windows, cifrado completo al instalar Lubuntu), contraseña de la sesión del sistema y una copia del llavero fuera del equipo (por ejemplo, un USB guardado aparte).
+- **El proceso de continuidad solo avanza con el equipo encendido:** comprobaciones, avisos y revisión los ejecuta el servidor local. Con el equipo apagado no ocurre nada; nunca se entrega nada por error, pero tampoco avanza.
+- **Las personas de confianza usan el mismo equipo** para aceptar invitaciones y recibir paquetes.
+- **Copias:** si se pierde el disco sin copia, se pierde todo. `backup_create` («Hacer copia de seguridad.cmd») y el llavero guardado aparte son la protección.
+
 ## 5. Límites conocidos del modelo
 
 - Es **cifrado en el servidor**, no de extremo a extremo. El servicio que tiene las claves puede descifrar. Quien opere el servidor y tenga acceso a las claves podría leer el contenido: se mitiga con separación de funciones, registros y control de acceso, no con imposibilidad técnica.
