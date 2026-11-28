@@ -1,10 +1,11 @@
-import { readFile, stat, writeFile } from "node:fs/promises";
+import { appendFile, readFile, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { app, BrowserWindow, dialog, ipcMain, Menu, powerMonitor, protocol, safeStorage, session, shell } from "electron";
 
 import { AppInfo, IPC } from "../shared/types";
 import { localServerScript, localServerStarted, startLocalServer, stopLocalServer } from "./localServer";
 import { checkBackend } from "./backend";
+import { checkBreaches, checkLocal, PWNED_RANGE_URL, type RangeFetch } from "./passwordCheck";
 import { APP_ORIGIN, APP_SCHEME, isTrustedSender, RENDERER_CSP, resolveAppFile } from "./protocol";
 import { type FileAccess, Session } from "./session";
 import { safeStorageBox, TokenStore } from "./tokenStore";
@@ -193,6 +194,26 @@ function registerIpc(): void {
   handle(IPC.activatePolicy, (code) => sessionApi.activatePolicy(code));
   handle(IPC.listPolicies, () => sessionApi.listPolicies());
   handle(IPC.createPolicy, (ref) => sessionApi.createPolicy(ref));
+  // Contraseñas expuestas (SECURITY §6 ter): no pasa por el servidor de Legado ni se escribe en ningún registro.
+  handle(IPC.checkPasswordLocal, (password) => checkLocal(password));
+  handle(IPC.checkPasswordBreaches, (password) => checkBreaches(password, { fetch: pwnedFixtureFetch() }));
+}
+
+/**
+ * Solo en desarrollo (pruebas de ventana): con LEGADO_PWNED_FIXTURE_DIR, la respuesta de rango se lee de
+ * `<carpeta>/<PREFIJO>.txt` (construida a mano) en vez de pedirse a internet, y se anota qué se habría enviado
+ * en `peticiones.jsonl`. Si no hay archivo para ese prefijo, se comporta como sin conexión. La app instalada lo ignora.
+ */
+function pwnedFixtureFetch(): RangeFetch | undefined {
+  const dir = !app.isPackaged ? process.env.LEGADO_PWNED_FIXTURE_DIR : undefined;
+  if (!dir) return undefined;
+  return async (url, init) => {
+    await appendFile(path.join(dir, "peticiones.jsonl"), JSON.stringify({ url, headers: init.headers, redirect: init.redirect }) + "\n");
+    const prefix = url.slice(PWNED_RANGE_URL.length);
+    if (!/^[0-9A-F]{5}$/.test(prefix)) throw new Error("Prefijo no válido.");
+    const body = await readFile(path.join(dir, `${prefix}.txt`), "utf8");
+    return { ok: true, status: 200, text: async () => body };
+  };
 }
 
 /**

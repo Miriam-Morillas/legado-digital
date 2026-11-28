@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from "react"
 
 import type { AccountInfo, ApiError, User } from "../shared/types";
 import { MfaSection } from "./MfaSection";
+import { PasswordReviewInline, PasswordReviewTool } from "./PasswordReview";
 import { ErrorBox, Field, formatDateTime, getBridge } from "./ui";
 
 const ROLE_TEXT: Record<User["role"], string> = {
@@ -63,6 +64,7 @@ export function AccountView(props: { onUserChanged: (user: User) => void; onSign
             }}
           />
           <PasswordForm onChanged={(message) => { setStatus(message); void load(); }} />
+          <PasswordReviewTool />
           <MfaSection onStatus={setStatus} />
           <RecoverySection />
           <Sessions info={info} onSignedOut={props.onSignedOut} />
@@ -156,6 +158,7 @@ function PasswordForm(props: { onChanged: (message: string) => void }) {
       >
         {(a) => <input {...a} type="password" autoComplete="new-password" value={next} onChange={(e) => setNext(e.target.value)} />}
       </Field>
+      <PasswordReviewInline password={next} />
       <Field label="Repite la contraseña nueva" required errors={error?.fields?.repeat}>
         {(a) => <input {...a} type="password" autoComplete="new-password" value={repeat} onChange={(e) => setRepeat(e.target.value)} />}
       </Field>

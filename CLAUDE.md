@@ -47,15 +47,15 @@ App (`cd desktop`; **pnpm 12, no npm**; ver `desktop/README.md`):
 pnpm install                # bloquea scripts de instalación y versiones de menos de 7 días (pnpm-workspace.yaml)
 pnpm start                  # LEGADO_BACKEND_URL, por defecto http://127.0.0.1:8000
 pnpm run typecheck
-pnpm test                   # vitest, 86 pruebas
+pnpm test                   # vitest, 124 pruebas
 pnpm run test:e2e:pantallas # capturas y comprobaciones a 1366×768, 1920×1080, ventana estrecha y zoom 125/150/200 %
 pnpm run test:e2e:arranque  # la app arranca y para sola el servidor local (Windows; puerto 8000 libre)
 pnpm run test:e2e:bloqueo   # bloqueo manual, por inactividad (3 s en la prueba) y 5 contraseñas incorrectas
 pnpm run test:e2e:real      # versión real (LEGADO_MODE=real): registro, código de recuperación, invitación por código
-pnpm run test:e2e:accesibilidad   # axe-core en 57 pantallas, fuera de la vista
-pnpm run test:e2e           # 30 comprobaciones en la ventana real, fuera de la vista; base de datos legado_e2e_ventana; en Linux sin pantalla: xvfb-run -a
+pnpm run test:e2e:accesibilidad   # axe-core en 59 pantallas, fuera de la vista
+pnpm run test:e2e           # 31 comprobaciones en la ventana real, fuera de la vista; base de datos legado_e2e_ventana; en Linux sin pantalla: xvfb-run -a
 pnpm run test:e2e:teclado   # 7: recorridos solo con teclado y accesibilidad básica; base de datos legado_e2e_teclado
-pnpm run test:e2e:entrega   # 11 comprobaciones: D01-D03, avisos, revisión, entrega, nota, reinicio, aseguradora y exportación; base de datos legado_e2e
+pnpm run test:e2e:entrega   # 12 comprobaciones: D01-D03, avisos, revisión, entrega, nota, reinicio, aseguradora y exportación; base de datos legado_e2e
 pnpm run dist:linux         # AppImage en release/
 pnpm run dist:win           # instalador NSIS en release/ (solo en Windows; sin firmar)
 node tests/e2e/packaged.e2e.mjs <AppImage o .exe>   # prueba del paquete; abre la app en pantalla: solo si la persona usuaria lo pide

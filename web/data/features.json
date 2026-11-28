@@ -47,6 +47,15 @@
       "text": "Opcional: además de la contraseña, un código de 6 cifras de una app de autenticación del móvil, con códigos de respaldo de un solo uso."
     },
     {
+      "id": "revisar-contrasena",
+      "group": "funciones",
+      "stage": 1,
+      "status": "verified",
+      "checklist": "E11",
+      "title": "Revisar una contraseña",
+      "text": "Compara una contraseña con una lista de contraseñas comunes en tu equipo y, solo si lo pides, con filtraciones conocidas sin enviarla: sale únicamente un trozo de su huella. «Sin coincidencias» no garantiza que sea segura."
+    },
+    {
       "id": "revision",
       "group": "proceso",
       "stage": 1,

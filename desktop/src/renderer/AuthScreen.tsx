@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 
 import type { ApiError, Persistence, User } from "../shared/types";
 import { useMode } from "./mode";
+import { PasswordReviewInline } from "./PasswordReview";
 import { ErrorBox, Field, getBridge, PasswordInput } from "./ui";
 import { WelcomeScene } from "./WelcomeScene";
 
@@ -225,6 +226,7 @@ function RegisterForm({ onRegistered }: { onRegistered: (u: User, recoveryCode: 
       >
         {(a) => <PasswordInput {...a} autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} />}
       </Field>
+      <PasswordReviewInline password={password} />
       <Field label="Repite la contraseña" required errors={error?.fields?.repeat}>
         {(a) => <PasswordInput {...a} autoComplete="new-password" value={repeat} onChange={(e) => setRepeat(e.target.value)} />}
       </Field>

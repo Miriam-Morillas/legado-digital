@@ -6,6 +6,7 @@
 // Variables opcionales: BACKEND_PYTHON (intérprete del backend), E2E_SCREENSHOTS (carpeta de capturas).
 import assert from "node:assert/strict";
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { createHash } from "node:crypto";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -25,6 +26,18 @@ const shots = process.env.E2E_SCREENSHOTS ?? path.join(here, "output");
 mkdirSync(shots, { recursive: true });
 const userData = mkdtempSync(path.join(tmpdir(), "legado-e2e-"));
 const sessionFile = path.join(userData, "session.bin");
+
+// Contraseñas inventadas para revisar (no son de nadie) y sus respuestas de rango, hechas a mano con su SHA-1.
+const pwnedDir = mkdtempSync(path.join(tmpdir(), "legado-pwned-"));
+const PW_LEAKED = "frase-inventada-filtrada-e2e";
+const PW_CLEAN = "frase-inventada-sin-coincidencias-e2e";
+const PW_OFFLINE = "frase-inventada-sin-conexion-e2e";
+const sha1 = (text) => createHash("sha1").update(text).digest("hex").toUpperCase();
+const padding = (n) => Array.from({ length: n }, (_, i) => `${(i + 1).toString(16).toUpperCase().padStart(35, "F")}:0`);
+// La de «sin coincidencias» lleva su propio sufijo como relleno (recuento 0), que no debe contar.
+writeFileSync(path.join(pwnedDir, `${sha1(PW_LEAKED).slice(0, 5)}.txt`), [...padding(3), `${sha1(PW_LEAKED).slice(5)}:42`, "0".repeat(35) + ":7"].join("\r\n"));
+writeFileSync(path.join(pwnedDir, `${sha1(PW_CLEAN).slice(0, 5)}.txt`), [...padding(3), `${sha1(PW_CLEAN).slice(5)}:0`, "0".repeat(35) + ":7"].join("\r\n"));
+// Para PW_OFFLINE no hay archivo: la app se comporta como sin conexión.
 
 const results = [];
 async function step(name, fn) {
@@ -52,6 +65,8 @@ async function launch(backendUrl) {
       LEGADO_BACKEND_URL: backendUrl,
       LEGADO_USER_DATA_DIR: userData,
       LEGADO_E2E_BACKGROUND: process.env.E2E_SHOW === "1" ? "0" : "1",
+      // Respuestas de rango de Pwned Passwords construidas a mano: la prueba no se conecta a internet.
+      LEGADO_PWNED_FIXTURE_DIR: pwnedDir,
     },
   });
   const page = await app.firstWindow();
@@ -144,7 +159,9 @@ try {
       "revokePerson", "saveTextFile", "setCheckinInterval", "setGuidanceTaskStatus", "simulatePayment", "syncAlerts",
       "systemLockCount", "takeCase", "unlockReceived", "updateDisplayName", "updateDocument", "updateInventory",
       "updatePackage", "updatePerson", "uploadDocument", "verifyPassword",
-    ]);
+      // Contraseñas expuestas (SECURITY §6 ter): lista local y Pwned Passwords por rango, en el proceso principal
+      "checkPasswordBreaches", "checkPasswordLocal",
+    ].sort());
     const prefs = await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].webContents.getLastWebPreferences());
     assert.equal(prefs.nodeIntegration, false);
     assert.equal(prefs.contextIsolation, true);
@@ -580,6 +597,66 @@ try {
     await page.getByRole("heading", { name: "Mi legado" }).waitFor();
   });
 
+  await step("«Mi cuenta»: «Revisar una contraseña» con la lista local y Pwned Passwords por rango (respuesta de prueba)", async () => {
+    await page.getByRole("button", { name: "Mi cuenta", exact: true }).click();
+    const tool = page.getByRole("form", { name: "Revisar una contraseña" });
+    await tool.waitFor();
+    const input = tool.getByLabel(/^Contraseña que quieres revisar/);
+    const results = tool.getByTestId("password-results");
+    const local = tool.getByRole("button", { name: "Revisar en este equipo" });
+    const online = tool.getByRole("button", { name: "Comprobar en filtraciones conocidas" });
+    // Los dos botones de la pantalla tienen nombres accesibles distintos (el del cambio de contraseña lleva un prefijo oculto)
+    assert.equal(await page.getByRole("button", { name: "Comprobar en filtraciones conocidas", exact: true }).count(), 1);
+    assert.equal(await page.getByRole("button", { name: "Contraseña nueva: Comprobar en filtraciones conocidas", exact: true }).count(), 1);
+    // Antes de pulsar se explica qué se consulta y qué sale del equipo
+    assert.match(await page.getByRole("form", { name: "Cambiar la contraseña" }).innerText(), /solo 5 caracteres de una huella/);
+    // Escribir no comprueba nada: sin pulsar no hay resultados ni peticiones
+    await input.fill("Password123");
+    await page.waitForTimeout(300);
+    assert.equal(await results.count(), 0);
+    assert.equal(existsSync(path.join(pwnedDir, "peticiones.jsonl")), false);
+    // Lista local, sin conexión
+    await local.click();
+    await results.filter({ hasText: "Es una contraseña muy común" }).waitFor();
+    assert.match(await results.innerText(), /Fuente: Lista local[^]*Comprobado el/);
+    assert.equal(existsSync(path.join(pwnedDir, "peticiones.jsonl")), false, "la revisión local no sale del equipo");
+    // Aparece en filtraciones: recuento y recomendación de cambiarla en el servicio original
+    await input.fill(PW_LEAKED);
+    assert.equal(await results.count(), 0, "al cambiar la contraseña se borra el resultado anterior");
+    await online.click();
+    await results.filter({ hasText: "Aparece en filtraciones conocidas (42 veces)" }).waitFor();
+    const leaked = await results.innerText();
+    assert.match(leaked, /cámbiala allí/);
+    assert.match(leaked, /Fuente: Pwned Passwords \(Have I Been Pwned\)/);
+    assert.match(leaked, /No está en la lista local/);
+    // Sin coincidencias (el relleno con recuento 0 no cuenta), con su aclaración
+    await input.fill(PW_CLEAN);
+    await online.click();
+    await results.filter({ hasText: "Sin coincidencias en la fuente consultada" }).waitFor();
+    assert.match(await results.innerText(), /no garantiza que sea segura/);
+    // Sin respuesta: «No se ha podido comprobar»
+    await input.fill(PW_OFFLINE);
+    await online.click();
+    await results.filter({ hasText: "No se ha podido comprobar" }).waitFor();
+    // Solo salieron los 5 primeros caracteres del hash, con relleno, y nunca la contraseña ni el hash completo
+    const sent = readFileSync(path.join(pwnedDir, "peticiones.jsonl"), "utf8").trim().split("\n").map((l) => JSON.parse(l));
+    assert.deepEqual(sent.map((r) => r.url), [PW_LEAKED, PW_CLEAN, PW_OFFLINE].map((p) => `https://api.pwnedpasswords.com/range/${sha1(p).slice(0, 5)}`));
+    for (const r of sent) assert.equal(r.headers["Add-Padding"], "true");
+    const raw = readFileSync(path.join(pwnedDir, "peticiones.jsonl"), "utf8");
+    for (const p of [PW_LEAKED, PW_CLEAN, PW_OFFLINE]) {
+      assert.ok(!raw.includes(p) && !raw.includes(sha1(p).slice(5)), "no se envía la contraseña ni el resto del hash");
+    }
+    await page.screenshot({ path: path.join(shots, "mi-cuenta-revisar-contrasena.png"), fullPage: true });
+    // También como botón opcional al cambiar la contraseña (no comprueba nada hasta pulsarlo)
+    const change = page.getByRole("form", { name: "Cambiar la contraseña" });
+    await change.getByLabel(/^Contraseña nueva/).fill(PW_LEAKED);
+    assert.equal(await change.getByTestId("password-results").count(), 0);
+    await change.getByRole("button", { name: "Comprobar en filtraciones conocidas" }).click();
+    await change.getByTestId("password-results").filter({ hasText: "(42 veces)" }).waitFor();
+    await change.getByLabel(/^Contraseña nueva/).fill("");
+    await input.fill("");
+  });
+
   await step("«Avisos de seguridad» muestra los avisos de INCIBE con su fuente y la relevancia posible", async () => {
     // Canal inventado con la estructura del RSS de INCIBE: la prueba no se conecta a internet.
     manage(["sync_incibe", "--from-file", `ciudadania=${path.join(here, "fixtures", "incibe-prueba.xml")}`], testDb);
@@ -692,6 +769,7 @@ await step("rechaza una dirección http remota sin consultarla", async () => {
 });
 
 rmSync(userData, { recursive: true, force: true });
+rmSync(pwnedDir, { recursive: true, force: true });
 const failed = results.filter(([s]) => s !== "ok").length;
 console.log(`\n${results.length - failed} de ${results.length} comprobaciones correctas. Capturas en ${shots}`);
 process.exit(failed ? 1 : 0);

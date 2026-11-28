@@ -496,7 +496,24 @@ export interface LegadoBridge {
   activatePolicy(code: string): Promise<ApiResult<ServiceInfo>>;
   listPolicies(): Promise<ApiResult<{ organization: string; policies: PolicyInfo[] }>>;
   createPolicy(reference: string): Promise<ApiResult<PolicyInfo>>;
+  /** Lista local de contraseñas comunes, en este equipo y sin conexión. */
+  checkPasswordLocal(password: string): Promise<PasswordCheck>;
+  /** Pwned Passwords por rango (k-anonimato), solo al pulsar el botón. No pasa por el servidor de Legado. */
+  checkPasswordBreaches(password: string): Promise<PasswordCheck>;
 }
+
+/**
+ * Resultado de revisar una contraseña (SECURITY §6 ter). Nunca contiene la contraseña ni su hash.
+ * - common / not-common: lista local; pwned / not-found / unavailable: filtraciones conocidas.
+ */
+export type PasswordCheck = { checkedAt: string; source: string } & (
+  | { kind: "common" }
+  | { kind: "not-common" }
+  | { kind: "pwned"; count: number }
+  | { kind: "not-found" }
+  | { kind: "unavailable" }
+  | { kind: "invalid"; message: string }
+);
 
 export const IPC = {
   checkBackend: "legado:check-backend",
@@ -581,6 +598,8 @@ export const IPC = {
   activatePolicy: "legado:service-activate",
   listPolicies: "legado:insurer-list",
   createPolicy: "legado:insurer-create",
+  checkPasswordLocal: "legado:password-check-local",
+  checkPasswordBreaches: "legado:password-check-breaches",
 } as const;
 
 export const SUPPORTED_API_VERSION = 1;

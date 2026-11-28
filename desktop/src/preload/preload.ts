@@ -93,5 +93,7 @@ contextBridge.exposeInMainWorld(
     activatePolicy: call("legado:service-activate"),
     listPolicies: call("legado:insurer-list"),
     createPolicy: call("legado:insurer-create"),
+    checkPasswordLocal: call("legado:password-check-local"),
+    checkPasswordBreaches: call("legado:password-check-breaches"),
   }),
 );

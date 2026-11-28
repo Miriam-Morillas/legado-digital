@@ -83,6 +83,15 @@ async function visitAll(who) {
     await page.locator("nav.sidebar button", { hasText: name }).first().click();
     await page.locator("main h1").first().waitFor();
     await audit(`${who} · ${name}`);
+    if (who.startsWith("Ana") && name === "Mi cuenta") {
+      // Resultado de «Revisar una contraseña» (solo la lista local: sin conexión). Contraseña inventada y común a propósito.
+      const tool = page.getByRole("form", { name: "Revisar una contraseña" });
+      await tool.getByLabel(/^Contraseña que quieres revisar/).fill("Password123");
+      await tool.getByRole("button", { name: "Revisar en este equipo" }).click();
+      await tool.getByTestId("password-results").waitFor();
+      await audit(`${who} · ${name} · revisar una contraseña`);
+      await tool.getByLabel(/^Contraseña que quieres revisar/).fill("");
+    }
     const shots = { "Mi legado": "a11y-mi-legado-guia.png", "Necesito orientación": "a11y-orientacion.png", "Avisos de seguridad": "a11y-avisos.png" };
     if (who.startsWith("Ana") && shots[name]) {
       if (name === "Necesito orientación") {
