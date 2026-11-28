@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 
 import type { ApiError, DocumentItem, InventoryItem, Package, PackageInput, TrustedPerson } from "../shared/types";
-import { ErrorBox, Field, getBridge } from "./ui";
+import { ErrorBox, Field, focusWhenReady, getBridge } from "./ui";
 import { Icon } from "./icons";
 
 type Mode = { kind: "list" } | { kind: "new" } | { kind: "edit"; pkg: Package } | { kind: "view"; pkg: Package };
@@ -27,7 +27,7 @@ export function PackagesView() {
     setMode({ kind: "list" });
     if (message) setStatus(message);
     void load();
-    window.setTimeout(() => addButton.current?.focus(), 0);
+    focusWhenReady(addButton);
   };
 
   const open = async (p: Package, kind: "view" | "edit") => {

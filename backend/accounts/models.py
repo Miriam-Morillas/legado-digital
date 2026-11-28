@@ -99,3 +99,31 @@ class MfaBackupCode(models.Model):
 
     class Meta:
         verbose_name = "código de respaldo"
+
+
+class MfaRecoveryRequest(models.Model):
+    """Recuperación asistida de la verificación en dos pasos (se han perdido el móvil y los códigos de respaldo).
+    Solo se pide tras escribir bien la contraseña; hay una espera obligatoria con aviso al correo de la cuenta; el
+    titular puede cancelarla; y al final la aprueba una persona revisora (en la demo, con evidencia ficticia)."""
+
+    class State(models.TextChoices):
+        PENDIENTE = "pendiente", "Pendiente"
+        CANCELADA = "cancelada", "Cancelada"
+        APROBADA = "aprobada", "Aprobada"
+        RECHAZADA = "rechazada", "Rechazada"
+
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="mfa_recovery_requests")
+    state = models.CharField(max_length=12, choices=State.choices, default=State.PENDIENTE)
+    created_at = models.DateTimeField()
+    available_at = models.DateTimeField()  # antes de esta fecha no se puede aprobar
+    decided_at = models.DateTimeField(null=True, blank=True)
+    reviewer = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, related_name="+")
+    evidence = models.TextField(blank=True)  # ficticia, rotulada como simulación
+    # HMAC de la contraseña y de la MFA al pedirla (accounts/mfa.py): si cambian, ya no se puede aprobar.
+    account_state = models.CharField(max_length=64, blank=True, default="")
+
+    class Meta:
+        ordering = ["-created_at", "-id"]
+        constraints = [
+            models.UniqueConstraint(fields=["user"], condition=Q(state="pendiente"), name="una_recuperacion_pendiente_por_cuenta"),
+        ]

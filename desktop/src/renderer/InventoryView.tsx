@@ -9,7 +9,7 @@ import {
   type InventoryItem,
   type PlannedAction,
 } from "../shared/types";
-import { ErrorBox, Field, formatDate, getBridge, todayIso } from "./ui";
+import { ErrorBox, Field, focusWhenReady, formatDate, getBridge, todayIso } from "./ui";
 import { Icon } from "./icons";
 
 const EMPTY: InventoryInput = {
@@ -58,7 +58,7 @@ export function InventoryView() {
     setEditing(null);
     setStatus(wasNew ? `«${item.name}» añadido.` : `Cambios guardados en «${item.name}».`);
     void load();
-    window.setTimeout(() => addButton.current?.focus(), 0);
+    focusWhenReady(addButton);
   };
 
   const remove = async (item: InventoryItem) => {
@@ -68,7 +68,7 @@ export function InventoryView() {
       setStatus(`«${item.name}» eliminado.`);
       void load();
     } else setStatus(`No se ha podido eliminar: ${r.error.message}`);
-    window.setTimeout(() => addButton.current?.focus(), 0);
+    focusWhenReady(addButton);
   };
 
   const clearFilters = () => {
@@ -112,7 +112,7 @@ export function InventoryView() {
           item={editing.mode === "edit" ? editing.item : null}
           onCancel={() => {
             setEditing(null);
-            window.setTimeout(() => addButton.current?.focus(), 0);
+            focusWhenReady(addButton);
           }}
           onSaved={saved}
         />

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 
 import type { ApiError, ReviewCase } from "../shared/types";
+import { MfaRecoveryReviews } from "./MfaRecoveryReviews";
 import { ErrorBox, Field, formatDate, getBridge } from "./ui";
 
 /** Cuenta de revisión: solo datos mínimos de cada caso; nunca inventario, documentos ni mensajes. */
@@ -118,6 +119,7 @@ export function ReviewView() {
           ))}
         </ul>
       )}
+      <MfaRecoveryReviews />
     </section>
   );
 }

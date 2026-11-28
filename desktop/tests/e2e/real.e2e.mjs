@@ -2,14 +2,13 @@
 // invitación con el código en pantalla y recuperación de la cuenta sin correo.
 // Uso: pnpm run test:e2e:real  (base de datos propia «legado_e2e_real»; ventana fuera de la vista)
 import assert from "node:assert/strict";
-import { createHmac } from "node:crypto";
 import { mkdtempSync, rmSync } from "node:fs";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { freePort, freshTestDatabase, startBackend, stopBackend } from "./helpers.mjs";
+import { freePort, freshTestDatabase, startBackend, stopBackend, totp } from "./helpers.mjs";
 
 const require = createRequire(import.meta.url);
 const { _electron: electron } = require("playwright");
@@ -28,19 +27,6 @@ const desktopDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), ".
 const userData = mkdtempSync(path.join(tmpdir(), "legado-e2e-real-"));
 
 const results = [];
-/** TOTP (RFC 6238) calculado en la prueba con la clave que muestra la app: así se prueba como lo haría un móvil. */
-function totp(secretBase32, offset = 0) {
-  const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
-  let bits = "";
-  for (const ch of secretBase32.replace(/[\s=]/g, "").toUpperCase()) bits += alphabet.indexOf(ch).toString(2).padStart(5, "0");
-  const key = Buffer.from(bits.match(/.{8}/g).map((b) => parseInt(b, 2)));
-  const counter = Buffer.alloc(8);
-  counter.writeBigUInt64BE(BigInt(Math.floor(Date.now() / 30_000) + offset));
-  const mac = createHmac("sha1", key).update(counter).digest();
-  const o = mac[mac.length - 1] & 0xf;
-  return String((mac.readUInt32BE(o) & 0x7fffffff) % 1_000_000).padStart(6, "0");
-}
-
 async function step(name, fn) {
   try {
     await fn();
@@ -52,7 +38,9 @@ async function step(name, fn) {
   }
 }
 
-const env = { ...freshTestDatabase("legado_e2e_real"), LEGADO_MODE: "real" };
+// Este recorrido entra muchas veces con la misma cuenta en pocos minutos: el límite por correo (5/min) se sube solo
+// para este servidor de pruebas. El límite en sí lo comprueban las pruebas del backend (accounts/tests).
+const env = { ...freshTestDatabase("legado_e2e_real"), LEGADO_MODE: "real", THROTTLE_LOGIN_EMAIL: "30/min", THROTTLE_MFA_USER: "30/min" };
 const port = await freePort();
 const url = `http://127.0.0.1:${port}`;
 const backend = await startBackend(port, env);
@@ -152,6 +140,7 @@ try {
     await axe("mi cuenta con código nuevo");
   });
 
+let mfaSecret = "";
   await step("verificación en dos pasos: se activa con QR y código, y sin el código no se entra", async () => {
     const mfa = page.getByTestId("mfa");
     await mfa.getByRole("button", { name: "Activar la verificación en dos pasos" }).click();
@@ -162,6 +151,7 @@ try {
     await mfa.getByRole("button", { name: "Continuar" }).click();
     const secret = (await mfa.getByTestId("mfa-secret").innerText()).replace(/\s/g, "");
     assert.match(secret, /^[A-Z2-7]{32}$/);
+    mfaSecret = secret;
     assert.equal(await mfa.getByRole("img", { name: /Código QR/ }).count(), 1);
     await axe("activar la verificación en dos pasos");
     await mfa.getByLabel(/^Código de la app/).fill(totp(secret));
@@ -201,6 +191,26 @@ try {
     await page.getByLabel(/^Código de verificación/).fill(backup[0]);
     await page.getByRole("button", { name: "Verificar y entrar" }).click();
     await page.getByRole("heading", { name: "Mi legado" }).waitFor();
+  });
+
+  await step("versión real: sin recuperación asistida, se explica cómo entrar con los códigos de respaldo", async () => {
+    await page.getByRole("button", { name: "Cerrar sesión", exact: true }).click();
+    await page.getByLabel(/^Correo electrónico/).fill(email);
+    await page.getByLabel(/^Contraseña/).fill(newPassword);
+    await page.getByRole("button", { name: "Entrar" }).click();
+    await page.getByRole("heading", { name: "Verificación en dos pasos" }).waitFor().catch(async (e) => {
+      throw new Error(`${e.message}\nPanel: ${(await page.locator(".access__panel").innerText()).slice(0, 500)}`);
+    });
+    await page.getByRole("button", { name: "He perdido el móvil y los códigos de respaldo" }).click();
+    await page.getByRole("heading", { name: "Recuperación asistida" }).waitFor();
+    const text = await page.getByTestId("mfa-lost").innerText();
+    assert.match(text, /no hay recuperación asistida[\s\S]*códigos de respaldo/);
+    assert.equal(await page.getByRole("button", { name: "Pedir la recuperación asistida" }).count(), 0);
+    await axe("recuperación asistida (versión real)");
+    await page.getByRole("button", { name: "Volver al código" }).click();
+    await page.getByRole("heading", { name: "Verificación en dos pasos" }).waitFor();
+    await page.getByRole("button", { name: "Volver a iniciar sesión" }).click();
+    await page.getByRole("heading", { name: "Iniciar sesión" }).waitFor();
   });
 
   await step("las pantallas nuevas no tienen problemas de accesibilidad (axe-core)", async () => {

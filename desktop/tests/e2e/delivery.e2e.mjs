@@ -9,7 +9,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { freePort, freshTestDatabase, manage, startBackend, stopBackend } from "./helpers.mjs";
+import { freePort, freshTestDatabase, manage, startBackend, stopBackend, totp } from "./helpers.mjs";
 
 const require = createRequire(import.meta.url);
 const { _electron: electron } = require("playwright");
@@ -340,6 +340,55 @@ try {
       const r = await fetch(url + p, { headers: { Authorization: `Token ${await tokenFor("aseguradora@demo.legado.test")}` } });
       assert.equal(r.status, 403, p);
     }
+  });
+
+  await step("recuperación asistida: la revisora solo puede aprobarla pasada la espera; después basta la contraseña", async () => {
+    const MARTA = "marta@demo.legado.test";
+    const post = async (p, body, auth = true) => {
+      const headers = { "Content-Type": "application/json" };
+      if (auth) headers.Authorization = `Token ${await tokenFor(MARTA)}`;
+      const r = await fetch(url + p, { method: "POST", headers, body: JSON.stringify(body) });
+      return { status: r.status, body: r.status === 204 ? null : await r.json() };
+    };
+    const setup = await post("/api/v1/auth/mfa/setup/", { current_password: PASSWORD });
+    assert.equal(setup.status, 200);
+    assert.equal((await post("/api/v1/auth/mfa/confirm/", { code: totp(setup.body.secret) })).status, 200);
+    // Marta pide la recuperación desde la app: tras la contraseña, «He perdido el móvil y los códigos de respaldo»
+    await logout();
+    await login(MARTA);
+    await page.getByRole("heading", { name: "Verificación en dos pasos" }).waitFor();
+    await page.getByRole("button", { name: "He perdido el móvil y los códigos de respaldo" }).click();
+    assert.match(await page.getByTestId("mfa-lost").innerText(), /espera de seguridad[\s\S]*revisora/);
+    await page.getByRole("button", { name: "Pedir la recuperación asistida" }).click();
+    const done = page.getByTestId("mfa-recovery-requested");
+    await done.waitFor();
+    assert.match(await done.innerText(), /Solicitud registrada[\s\S]*a partir del/);
+    await page.getByRole("button", { name: "Entendido" }).click();
+
+    await login(REVISORA);
+    const section = page.getByTestId("mfa-recoveries");
+    const item = section.getByTestId("mfa-recovery").filter({ hasText: "Marta" });
+    await item.waitFor();
+    assert.match(await item.innerText(), /Se podrá decidir a partir del/);
+    assert.equal(await item.getByRole("button", { name: /^Aprobar \(simulación\)/ }).isDisabled(), true, "antes de la espera no se aprueba");
+    await logout();
+
+    tick(8); // pasa la espera de 7 días (reloj de la demo)
+    await login(REVISORA);
+    await item.filter({ hasText: "Ya se puede decidir" }).waitFor();
+    await item.getByRole("button", { name: /^Aprobar \(simulación\)/ }).click();
+    await item.getByLabel("Evidencia ficticia de la comprobación").fill("corta");
+    await item.getByRole("button", { name: "Registrar y aprobar" }).click();
+    await item.getByText("al menos 10 caracteres").waitFor();
+    await item.getByLabel("Evidencia ficticia de la comprobación").fill("Identidad comprobada por videollamada (simulación).");
+    await item.getByRole("button", { name: "Registrar y aprobar" }).click();
+    await page.getByRole("status").filter({ hasText: "aprobada (simulación)" }).waitFor();
+    await page.screenshot({ path: path.join(shots, "entrega-8-recuperacion.png") });
+    assert.equal(await section.getByTestId("mfa-recovery").count(), 0);
+    // Marta vuelve a entrar con la contraseña sola (sus sesiones anteriores se cerraron)
+    const again = await post("/api/v1/auth/login/", { email: MARTA, password: PASSWORD }, false);
+    assert.equal(typeof again.body.token, "string");
+    assert.equal(again.body.mfa_required, undefined);
   });
 } finally {
   await app.close();

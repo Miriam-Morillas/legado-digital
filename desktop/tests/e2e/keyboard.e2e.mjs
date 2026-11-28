@@ -123,7 +123,10 @@ try {
     await page.getByRole("status").filter({ hasText: "«Correo de teclado» añadido." }).waitFor();
     await page.getByTestId("inventory-item").filter({ hasText: "Correo de teclado" }).waitFor();
     // Tras guardar, el foco vuelve a «Añadir elemento»
-    await page.waitForFunction(() => document.activeElement?.textContent?.trim() === "Añadir elemento");
+    await page.waitForFunction(() => document.activeElement?.textContent?.trim() === "Añadir elemento").catch(async (e) => {
+      throw new Error(`${e.message}
+Foco en: ${await page.evaluate(() => document.activeElement?.outerHTML.slice(0, 200))}`);
+    });
   });
 
   await step("Escape cierra el formulario sin guardar y devuelve el foco", async () => {

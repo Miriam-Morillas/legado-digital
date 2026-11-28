@@ -221,3 +221,137 @@ def user_for_challenge(challenge: str):
     if user is None or not is_enabled(user) or not constant_time_compare(_challenge_state(user), str(data.get("h", ""))):
         return None
     return user
+
+
+# ── recuperación asistida ──
+def _mail(user, subject: str, body: str) -> None:
+    from django.conf import settings
+    from django.core.mail import send_mail
+
+    send_mail(
+        subject=f"{subject} (demo)",
+        message=f"Hola, {user.display_name}:\n\n{body}\n\n— Legado Digital (demo). Mensaje simulado en el buzón de desarrollo.",
+        from_email=settings.DEFAULT_FROM_EMAIL,
+        recipient_list=[user.email],
+    )
+
+
+RECOVERY_COOLDOWN = dt.timedelta(hours=24)  # una solicitud nueva por cuenta y día, contando las ya resueltas
+
+
+def recovery_available() -> bool:
+    """Solo en la demo: en la versión real no hay correo saliente ni personas revisoras, y sin ellas este proceso no
+    tendría sus dos protecciones (avisar al titular y una decisión humana). Lo que no se puede garantizar, no se ofrece."""
+    from django.conf import settings
+
+    return getattr(settings, "LEGADO_MODE", "demo") == "demo"
+
+
+def _account_state(user) -> str:
+    """Huella de la contraseña y de la MFA en el momento de pedir: si cambian, la solicitud ya no vale."""
+    return salted_hmac("legado.mfa.recuperacion", f"{user.pk}|{user.password}|{user.mfa_enabled_at}", algorithm="sha256").hexdigest()
+
+
+def pending_recovery(user):
+    from .models import MfaRecoveryRequest
+
+    return MfaRecoveryRequest.objects.filter(user=user, state=MfaRecoveryRequest.State.PENDIENTE).first()
+
+
+def request_recovery(user):
+    """Crea la solicitud (o devuelve la que ya hay). Avisa al correo de la cuenta. No cambia nada más.
+    Lanza PermissionError si se pidió otra hace menos de 24 h (evita avisos repetidos)."""
+    from django.conf import settings
+    from django.db import IntegrityError
+
+    from continuity import clock
+
+    from .models import MfaRecoveryRequest
+
+    existing = pending_recovery(user)
+    if existing:
+        return existing, False
+    now = clock.now()
+    if MfaRecoveryRequest.objects.filter(user=user, created_at__gte=now - RECOVERY_COOLDOWN).exists():
+        raise PermissionError("Ya se pidió una recuperación asistida hace menos de 24 horas. Vuelve a intentarlo mañana.")
+    try:
+        with transaction.atomic():
+            req = MfaRecoveryRequest.objects.create(
+                user=user,
+                created_at=now,
+                available_at=now + dt.timedelta(days=settings.MFA_RECOVERY_WAIT_DAYS),
+                account_state=_account_state(user),
+            )
+    except IntegrityError:  # otra petición simultánea la ha creado: se devuelve esa
+        return pending_recovery(user), False
+    _mail(
+        user,
+        "Han pedido desactivar tu verificación en dos pasos",
+        "Alguien que conoce tu contraseña ha pedido la recuperación asistida de tu verificación en dos pasos. "
+        f"No se podrá aprobar antes del {req.available_at:%d/%m/%Y}.\n\n"
+        "Si has sido tú, no tienes que hacer nada. Si no has sido tú: entra en la app con tu móvil (al pasar el "
+        "segundo paso la solicitud se cancela sola) o, si ya tienes la app abierta, cancélala en «Mi cuenta». "
+        "Después cambia tu contraseña: al cambiarla, la solicitud también queda anulada.",
+    )
+    return req, True
+
+
+def cancel_recovery(user) -> bool:
+    """Cancela la solicitud pendiente con una sola actualización condicional: si una revisora la está resolviendo a la
+    vez, gana quien llegue primero y nunca queda «cancelada» una solicitud ya aprobada."""
+    from continuity import clock
+
+    from .models import MfaRecoveryRequest
+
+    updated = MfaRecoveryRequest.objects.filter(user=user, state=MfaRecoveryRequest.State.PENDIENTE).update(
+        state=MfaRecoveryRequest.State.CANCELADA, decided_at=clock.now()
+    )
+    return updated == 1
+
+
+def decide_recovery(req_id: int, reviewer, approve: bool, evidence: str):
+    """Decisión de una persona revisora. Aprobar desactiva la MFA y cierra todas las sesiones de la cuenta."""
+    from continuity import clock
+
+    from .models import MfaRecoveryRequest, User
+
+    evidence = (evidence or "").strip()
+    if len(evidence) < 10:
+        raise ValueError("Describe la comprobación realizada (al menos 10 caracteres).")
+    with transaction.atomic():
+        req = MfaRecoveryRequest.objects.select_for_update().filter(pk=req_id).first()
+        if req is None or req.state != MfaRecoveryRequest.State.PENDIENTE:
+            raise LookupError("La solicitud no existe o ya está resuelta.")
+        if req.user_id == reviewer.pk:
+            raise PermissionError("Nadie puede resolver su propia solicitud.")
+        if approve and not recovery_available() and not is_enabled(reviewer):
+            raise PermissionError("Para aprobar, la cuenta revisora necesita su propia verificación en dos pasos.")
+        now = clock.now()
+        if approve and now < req.available_at:
+            raise PermissionError("Todavía no ha terminado la espera obligatoria.")
+        user = User.objects.select_for_update().get(pk=req.user_id)
+        annulled = approve and req.account_state != _account_state(user)
+        if annulled:
+            # La contraseña o la MFA han cambiado desde la solicitud: la persona titular ha actuado; queda anulada.
+            req.state, req.decided_at = MfaRecoveryRequest.State.CANCELADA, now
+            req.save(update_fields=["state", "decided_at"])
+        else:
+            req.state = MfaRecoveryRequest.State.APROBADA if approve else MfaRecoveryRequest.State.RECHAZADA
+            req.decided_at, req.reviewer = now, reviewer
+            req.evidence = "[SIMULACIÓN — no es una verificación real] " + evidence[:2000]
+            req.save(update_fields=["state", "decided_at", "reviewer", "evidence"])
+            if approve:
+                disable(user)
+                user.auth_token_set.all().delete()
+    if annulled:  # fuera de la transacción: la anulación ya está guardada
+        raise PermissionError("La cuenta ha cambiado su contraseña o su verificación desde la solicitud: queda anulada.")
+    if approve:
+        _mail(
+            user,
+            "Tu verificación en dos pasos se ha desactivado",
+            "Una persona revisora ha aprobado la recuperación asistida. Ya puedes entrar solo con tu contraseña. "
+            "Te recomendamos volver a activar la verificación en dos pasos en «Mi cuenta».",
+        )
+    else:
+        _mail(user, "Recuperación asistida no aprobada", "Una persona revisora no ha aprobado la recuperación asistida de tu verificación en dos pasos.")
+    return req

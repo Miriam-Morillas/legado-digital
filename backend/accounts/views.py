@@ -147,8 +147,37 @@ class LoginMfaView(PublicAuthView):
             _, error = check_second_factor(user, serializer.validated_data["code"])
         if error is not None:
             return error
+        if mfa.cancel_recovery(user):
+            # Quien entra con su segundo factor no necesita la recuperación: si la pidió otra persona, se frena aquí.
+            record("mfa.recuperacion_cancelada", actor=user)
         record("sesion.iniciada", actor=user)
         return issue_token(request, user)
+
+
+class MfaRecoveryRequestView(PublicAuthView):
+    """Pedir la recuperación asistida desde el segundo paso del acceso (el reto demuestra la contraseña)."""
+
+    throttle_scope = "recovery"
+
+    def post(self, request):
+        found = mfa.user_for_challenge(str(request.data.get("challenge", "")))
+        if found is None:
+            return Response(
+                {"error": "mfa_expired", "detail": "La verificación ha caducado. Vuelve a escribir tu correo y tu contraseña."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        if not mfa.recovery_available():
+            return Response(
+                {"error": "not_available", "detail": "En esta versión no hay recuperación asistida. Usa uno de tus códigos de respaldo."},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+        try:
+            req, created = mfa.request_recovery(found)
+        except PermissionError as exc:
+            return Response({"error": "recovery_cooldown", "detail": str(exc)}, status=status.HTTP_429_TOO_MANY_REQUESTS)
+        if created:
+            record("mfa.recuperacion_pedida", actor=found, target=req)
+        return Response({"available_at": req.available_at.isoformat(), "created": created}, headers=NO_STORE)
 
 
 class LogoutView(APIView):
@@ -225,6 +254,8 @@ class PasswordChangeView(APIView):
             user.save(update_fields=["password"])
             closed, _ = user.auth_token_set.exclude(digest=request.auth.digest).delete()
             record("contrasena.cambiada", actor=user)
+            if mfa.cancel_recovery(user):  # cambiar la contraseña anula una recuperación asistida pendiente
+                record("mfa.recuperacion_cancelada", actor=user)
         detail = "Contraseña cambiada."
         if closed:
             detail += f" Se han cerrado las otras sesiones abiertas ({closed})."
@@ -273,6 +304,8 @@ class PasswordResetConfirmView(PublicAuthView):
             user.save(update_fields=["password"])
             user.auth_token_set.all().delete()  # cierra todas las sesiones abiertas
             record("contrasena.restablecida", actor=user)
+            if mfa.cancel_recovery(user):
+                record("mfa.recuperacion_cancelada", actor=user)
         return Response(
             {"detail": "Contraseña cambiada. Se han cerrado las sesiones abiertas; inicia sesión de nuevo."},
             status=status.HTTP_200_OK,
@@ -307,6 +340,8 @@ class RecoverView(PublicAuthView):
             user.auth_token_set.all().delete()  # cierra todas las sesiones abiertas
             code = recovery.issue(user)  # el código usado deja de valer
             record("contrasena.recuperada_con_codigo", actor=user)
+            if mfa.cancel_recovery(user):
+                record("mfa.recuperacion_cancelada", actor=user)
         return Response(
             {
                 "detail": "Contraseña cambiada y sesiones cerradas. Guarda tu código de recuperación nuevo: el anterior ya no vale.",
@@ -374,6 +409,12 @@ class MfaStatusView(APIView):
                 "enabled": enabled,
                 "enabled_at": user.mfa_enabled_at.isoformat() if enabled else None,
                 "backup_codes_left": mfa.backup_codes_left(user) if enabled else 0,
+                "recovery_available": mfa.recovery_available(),
+                "recovery_request": (
+                    {"created_at": pending.created_at.isoformat(), "available_at": pending.available_at.isoformat()}
+                    if (pending := mfa.pending_recovery(user))
+                    else None
+                ),
             },
             headers=NO_STORE,
         )
@@ -432,6 +473,7 @@ class MfaDisableView(MfaBaseView):
             _, error = check_second_factor(locked, serializer.validated_data["code"])
             if error is None:
                 mfa.disable(locked)
+                mfa.cancel_recovery(locked)  # ya no hay nada que recuperar
         if error is not None:
             return error
         record("mfa.desactivada", actor=user)
@@ -458,3 +500,67 @@ class MfaBackupCodesView(MfaBaseView):
             return error
         record("mfa.respaldo_renovado", actor=user)
         return Response({"backup_codes": codes}, headers=NO_STORE)
+
+
+class MfaRecoveryCancelView(MfaBaseView):
+    """El titular, con una sesión abierta, cancela una recuperación asistida que no ha pedido."""
+
+    def post(self, request):
+        if not mfa.cancel_recovery(request.user):
+            return Response({"detail": "No hay ninguna recuperación asistida pendiente."}, status=status.HTTP_409_CONFLICT)
+        record("mfa.recuperacion_cancelada", actor=request.user)
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class IsReviewer(IsAuthenticated):
+    message = "Solo las personas revisoras pueden ver estas solicitudes."
+
+    def has_permission(self, request, view):
+        return super().has_permission(request, view) and request.user.role == User.Role.REVISOR
+
+
+class MfaRecoveryReviewListView(APIView):
+    """Solicitudes pendientes, con los datos mínimos: nombre visible, fechas y si ya se puede decidir."""
+
+    permission_classes = [IsReviewer]
+    http_method_names = ["get", "head", "options"]
+
+    def get(self, request):
+        from continuity import clock
+
+        from .models import MfaRecoveryRequest
+
+        now = clock.now()
+        items = MfaRecoveryRequest.objects.filter(state=MfaRecoveryRequest.State.PENDIENTE).exclude(user=request.user).select_related("user")
+        return Response(
+            [
+                {
+                    "id": r.pk,
+                    "display_name": r.user.display_name,
+                    "created_at": r.created_at.isoformat(),
+                    "available_at": r.available_at.isoformat(),
+                    "ready": now >= r.available_at,
+                }
+                for r in items
+            ],
+            headers=NO_STORE,
+        )
+
+
+class MfaRecoveryDecisionView(APIView):
+    permission_classes = [IsReviewer]
+    http_method_names = ["post", "options"]
+    approve = True
+
+    def post(self, request, pk: int):
+        try:
+            req = mfa.decide_recovery(pk, request.user, self.approve, str(request.data.get("evidence", "")))
+        except ValueError as exc:
+            return Response({"evidence": [str(exc)]}, status=status.HTTP_400_BAD_REQUEST)
+        except LookupError as exc:
+            return Response({"detail": str(exc)}, status=status.HTTP_404_NOT_FOUND)
+        except PermissionError as exc:
+            return Response({"detail": str(exc)}, status=status.HTTP_409_CONFLICT)
+        action = "mfa.recuperacion_aprobada" if self.approve else "mfa.recuperacion_rechazada"
+        record(action, actor=request.user, target=req, owner=req.user)
+        return Response({"state": req.state})

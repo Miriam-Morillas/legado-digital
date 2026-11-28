@@ -23,6 +23,7 @@ La app trata un tema delicado (qué pasa con lo digital de alguien cuando falta)
 - **Selector segmentado** (`.segmented`) para elegir entre dos o tres modos (acceso/registro, pestañas de sección).
 - **Bienvenida:** dos zonas (escena a la izquierda, acceso a la derecha); en ventana estrecha, el acceso va primero. A 1366×768 el formulario debe verse entero sin desplazar.
 - **Interacción:** nada avanza solo; lo desplegable usa `aria-expanded` + `aria-controls`; lo seleccionable, `aria-pressed`; los cambios se anuncian con `aria-live` cuando aportan.
+- **Devolver el foco** (al cerrar un formulario o una confirmación): siempre con `focusWhenReady(ref)` de `ui.tsx`, nunca con `setTimeout(…, 0)`, que llegaba antes de que el botón se reactivara y dejaba el foco en `<body>` (lo detectó `test:e2e:teclado`).
 - **Nombres accesibles únicos:** un botón no debe repetir el nombre de un apartado del menú (los lectores y las pruebas se confunden). Si hace falta contexto, añade un prefijo oculto (`.sr-only`) dentro del botón, nunca un `aria-label` que no contenga el texto visible (axe: label-content-name-mismatch).
 
 ## Iconos

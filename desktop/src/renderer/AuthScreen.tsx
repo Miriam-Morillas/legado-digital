@@ -5,7 +5,7 @@ import { useMode } from "./mode";
 import { ErrorBox, Field, getBridge, PasswordInput } from "./ui";
 import { WelcomeScene } from "./WelcomeScene";
 
-type Mode = "login" | "mfa" | "register" | "forgot" | "reset" | "recover" | "code";
+type Mode = "login" | "mfa" | "mfa-lost" | "register" | "forgot" | "reset" | "recover" | "code";
 
 export function AuthScreen({ persistence, onSignedIn }: { persistence: Persistence; onSignedIn: (user: User) => void }) {
   const [mode, setMode] = useState<Mode>("login");
@@ -24,6 +24,7 @@ export function AuthScreen({ persistence, onSignedIn }: { persistence: Persisten
   const titles: Record<Mode, string> = {
     login: "Iniciar sesión",
     mfa: "Verificación en dos pasos",
+    "mfa-lost": "Recuperación asistida",
     register: "Crear una cuenta",
     forgot: "Recuperar la contraseña",
     reset: "Escribir el código de recuperación",
@@ -68,7 +69,17 @@ export function AuthScreen({ persistence, onSignedIn }: { persistence: Persisten
       {mode === "mfa" && (
         <MfaForm
           onSignedIn={onSignedIn}
+          onLost={() => go("mfa-lost")}
           onBack={() => {
+            void getBridge().cancelMfa();
+            go("login");
+          }}
+        />
+      )}
+      {mode === "mfa-lost" && (
+        <MfaLostPanel
+          onBack={() => go("mfa")}
+          onDone={() => {
             void getBridge().cancelMfa();
             go("login");
           }}
@@ -418,7 +429,7 @@ function RecoverForm({ onRecovered, onBack }: { onRecovered: (detail: string, co
 }
 
 /** Segundo paso del acceso cuando la cuenta tiene verificación en dos pasos. */
-function MfaForm({ onSignedIn, onBack }: { onSignedIn: (u: User) => void; onBack: () => void }) {
+function MfaForm({ onSignedIn, onBack, onLost }: { onSignedIn: (u: User) => void; onBack: () => void; onLost: () => void }) {
   const [code, setCode] = useState("");
   const { busy, error, setError, run } = useSubmit();
 
@@ -466,6 +477,88 @@ function MfaForm({ onSignedIn, onBack }: { onSignedIn: (u: User) => void; onBack
           Volver a iniciar sesión
         </button>
       </div>
+      <button type="button" className="btn btn--link mfa-lost-link" onClick={onLost}>
+        He perdido el móvil y los códigos de respaldo
+      </button>
     </form>
+  );
+}
+
+/**
+ * Recuperación asistida: explica el proceso antes de pedirla. Pedirla no da acceso ni desactiva nada por sí sola:
+ * hay una espera de seguridad con aviso al correo y, al final, la decide una persona revisora.
+ */
+function MfaLostPanel({ onBack, onDone }: { onBack: () => void; onDone: () => void }) {
+  const appMode = useMode();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<ApiError | null>(null);
+  const [requested, setRequested] = useState<{ availableAt: string; created: boolean } | null>(null);
+
+  const ask = async () => {
+    setBusy(true);
+    const r = await getBridge().requestMfaRecovery();
+    setBusy(false);
+    if (r.ok) setRequested(r.data);
+    else setError(r.error);
+  };
+
+  if (requested) {
+    const date = new Date(requested.availableAt).toLocaleDateString("es-ES", { day: "numeric", month: "long", year: "numeric" });
+    return (
+      <div className="form" data-testid="mfa-recovery-requested">
+        <div className="notice notice--ok" role="status">
+          <p>
+            {requested.created ? "Solicitud registrada." : "Ya tenías una solicitud en marcha."} Una persona revisora podrá decidirla a
+            partir del <strong>{date}</strong>.
+          </p>
+        </div>
+        <p>
+          Hemos avisado al correo de la cuenta (en esta demo, el aviso queda en el buzón de desarrollo). Si encuentras el móvil antes,
+          entra con él: la solicitud se cancelará sola.
+        </p>
+        <div className="actions">
+          <button type="button" className="btn" onClick={onDone}>
+            Entendido
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  if (appMode !== "demo") {
+    // Versión real: sin correo saliente ni personas revisoras, este proceso no tendría sus protecciones; no se ofrece.
+    return (
+      <div className="form" data-testid="mfa-lost">
+        <p>En esta versión no hay recuperación asistida. Para entrar sin el móvil, usa uno de los códigos de respaldo que guardaste al activar la verificación.</p>
+        <p className="hint">El código de recuperación de la cuenta sirve para cambiar la contraseña, pero no desactiva la verificación en dos pasos.</p>
+        <div className="actions">
+          <button type="button" className="btn btn--link" onClick={onBack}>
+            Volver al código
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="form" data-testid="mfa-lost">
+      <p>Si has perdido a la vez el móvil y los códigos de respaldo, puedes pedir que se desactive la verificación en dos pasos. Por seguridad:</p>
+      <ol className="steps-list">
+        <li>Hay una espera de seguridad de varios días y avisamos al correo de tu cuenta (en esta demo, al buzón de desarrollo), por si no lo has pedido tú.</li>
+        <li>Si entras antes con tu móvil, la solicitud se cancela sola.</li>
+        <li>Pasada la espera, una persona revisora comprueba tu identidad y decide (en esta demo, esa comprobación es una simulación).</li>
+        <li>Si cambias tu contraseña mientras tanto, la solicitud queda anulada.</li>
+        <li>Si la aprueba, podrás entrar solo con tu contraseña y volver a activar la verificación.</li>
+      </ol>
+      <ErrorBox error={error} />
+      <div className="actions">
+        <button type="button" className="btn" disabled={busy} onClick={() => void ask()}>
+          {busy ? "Enviando…" : "Pedir la recuperación asistida"}
+        </button>
+        <button type="button" className="btn btn--link" onClick={onBack}>
+          Volver al código
+        </button>
+      </div>
+    </div>
   );
 }

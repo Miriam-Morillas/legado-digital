@@ -20,6 +20,7 @@ export function MfaSection({ onStatus }: { onStatus: (message: string) => void }
   const [state, setState] = useState<MfaStatus | null>(null);
   const [loadError, setLoadError] = useState<ApiError | null>(null);
   const [stage, setStage] = useState<Stage>({ kind: "idle" });
+  const [cancelling, setCancelling] = useState(false);
 
   const load = useCallback(async () => {
     const r = await getBridge().getMfa();
@@ -43,6 +44,30 @@ export function MfaSection({ onStatus }: { onStatus: (message: string) => void }
         Verificación en dos pasos
       </h2>
       <ErrorBox error={loadError} onRetry={() => void load()} />
+      {state?.recovery_request && (
+        <div className="notice notice--error" role="status" data-testid="mfa-recovery-pending">
+          <h3 className="notice__title">Solicitud de recuperación asistida pendiente</h3>
+          <p>
+            El {formatDate(state.recovery_request.created_at)} se pidió desactivar tu verificación en dos pasos. Una persona revisora podría
+            aprobarla a partir del {formatDate(state.recovery_request.available_at)}. Si no has sido tú, cancélala y cambia tu contraseña: quien
+            la pidió la conocía.
+          </p>
+          <button
+            type="button"
+            className="btn btn--secondary"
+            disabled={cancelling}
+            onClick={async () => {
+              setCancelling(true);
+              const r = await getBridge().cancelMfaRecovery();
+              setCancelling(false);
+              onStatus(r.ok ? "Recuperación asistida cancelada." : `No se ha podido cancelar: ${r.error.message}`);
+              void load();
+            }}
+          >
+            {cancelling ? "Cancelando…" : "No he sido yo: cancelar la solicitud"}
+          </button>
+        </div>
+      )}
       {state && stage.kind === "idle" && (
         <>
           {state.enabled ? (

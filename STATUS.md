@@ -26,6 +26,19 @@ Encargo de rediseño de la persona responsable (prioridad: que la app no sea sos
 - **MFA (E08):** TOTP con QR y códigos de respaldo; ver SECURITY §6 bis. El revisor encontró 7 puntos (renovar códigos sin segundo factor, sesiones previas abiertas, bloqueo solo en memoria, reto reutilizable con parte del hash, coste de Argon2 en los códigos de respaldo, pruebas que faltaban, detalles de la app) y todos están corregidos con su prueba.
 - **Harness:** la revisión de pantallas comprueba la bienvenida; la prueba de ventana exige declarar cada operación nueva del puente; las pruebas pulsan los apartados del menú por su nombre exacto.
 - **Orientación nueva:** «¿Aparecen sus cuentas en alguna filtración?», dentro de «Sus cuentas y servicios digitales». Solo enlaza a Have I Been Pwned (comprobar un correo y avisos gratuitos) y a INCIBE (contraseñas seguras y el 017); la app no consulta ese servicio ni envía datos (lo comprueba una prueba). Enlaces nuevos comprobados por título el 28-11-2026; la fecha general sigue en el 25-11 porque la web del Ministerio de Justicia no respondió hoy desde aquí.
+- **Recuperación asistida (E10, solo demo):** ver SECURITY §6 bis. El revisor encontró 8 puntos y están todos corregidos con su prueba:
+  - cancelar y aprobar a la vez;
+  - solicitudes que sobrevivían a un cambio de contraseña o de MFA;
+  - textos que prometían correo y revisora en la versión real (ahora no se ofrece allí);
+  - revisora sin MFA fuera de la demo;
+  - solicitudes duplicadas y sin límite por cuenta;
+  - espera sin mínimo;
+  - textos;
+  - accesibilidad del formulario de la revisora.
+- **Harness:**
+  - El hook no se ejecutaba en Windows: el comando usaba `$CLAUDE_PROJECT_DIR` con sintaxis de Bash. Ahora es un `node -e` que funciona en cualquier consola, probado en Bash y cmd.
+  - Los hooks se cargan al iniciar la sesión: los cambios de hoy se aplican desde la próxima sesión abierta en esta carpeta. Mientras tanto, el hook se ha ejecutado a mano tras cada cambio.
+  - La función TOTP de las pruebas está ahora en `tests/e2e/helpers.mjs`.
 - Pendiente: la prueba en Lubuntu (M04) con los paquetes nuevos.
 
 ## Portada e identidad visual (27-11-2026, noche)

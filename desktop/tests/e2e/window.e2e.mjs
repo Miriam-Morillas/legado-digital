@@ -132,18 +132,18 @@ try {
     // Superficie del puente: cada operación nueva debe declararse aquí a propósito (incluida la verificación en dos pasos)
     assert.deepEqual(r.bridge, [
       "acceptInvitation", "activatePolicy", "addGuidanceTask", "appInfo", "approveCase", "authState", "cancelMfa",
-      "changePassword", "checkBackend", "confirmActivity", "confirmPasswordReset", "createInventory", "createPackage",
-      "createPerson", "createPolicy", "declineInvitation", "deleteDocument", "deleteGuidanceTask", "deleteInventory",
-      "deletePackage", "deletePerson", "downloadDocument", "downloadGuide", "downloadReceivedDocument",
-      "downloadReceivedGuide", "exportData", "getAccount", "getContinuity", "getGuidance", "getMfa", "getPackage",
-      "getReadiness", "getReceived", "getService", "invitePerson", "listActivity", "listAlerts", "listDocuments",
-      "listGuidanceTasks", "listInventory", "listPackages", "listPeople", "listPolicies", "listReceived",
-      "listReviewCases", "listTrustedBy", "login", "loginMfa", "logout", "logoutAll", "lookupInvitation", "mfaConfirm",
-      "mfaDisable", "mfaNewBackupCodes", "mfaSetup", "newRecoveryCode", "previewPerson", "recoverWithCode", "register",
-      "rejectCase", "requestPasswordReset", "revealSecret", "revokePerson", "saveTextFile", "setCheckinInterval",
-      "setGuidanceTaskStatus", "simulatePayment", "syncAlerts", "systemLockCount", "takeCase", "unlockReceived",
-      "updateDisplayName", "updateDocument", "updateInventory", "updatePackage", "updatePerson", "uploadDocument",
-      "verifyPassword",
+      "cancelMfaRecovery", "changePassword", "checkBackend", "confirmActivity", "confirmPasswordReset", "createInventory",
+      "createPackage", "createPerson", "createPolicy", "decideMfaRecovery", "declineInvitation", "deleteDocument",
+      "deleteGuidanceTask", "deleteInventory", "deletePackage", "deletePerson", "downloadDocument", "downloadGuide",
+      "downloadReceivedDocument", "downloadReceivedGuide", "exportData", "getAccount", "getContinuity", "getGuidance",
+      "getMfa", "getPackage", "getReadiness", "getReceived", "getService", "invitePerson", "listActivity", "listAlerts",
+      "listDocuments", "listGuidanceTasks", "listInventory", "listMfaRecoveries", "listPackages", "listPeople",
+      "listPolicies", "listReceived", "listReviewCases", "listTrustedBy", "login", "loginMfa", "logout", "logoutAll",
+      "lookupInvitation", "mfaConfirm", "mfaDisable", "mfaNewBackupCodes", "mfaSetup", "newRecoveryCode", "previewPerson",
+      "recoverWithCode", "register", "rejectCase", "requestMfaRecovery", "requestPasswordReset", "revealSecret",
+      "revokePerson", "saveTextFile", "setCheckinInterval", "setGuidanceTaskStatus", "simulatePayment", "syncAlerts",
+      "systemLockCount", "takeCase", "unlockReceived", "updateDisplayName", "updateDocument", "updateInventory",
+      "updatePackage", "updatePerson", "uploadDocument", "verifyPassword",
     ]);
     const prefs = await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].webContents.getLastWebPreferences());
     assert.equal(prefs.nodeIntegration, false);

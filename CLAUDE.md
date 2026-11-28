@@ -27,7 +27,7 @@ python manage.py seed_demo                  # cuentas ficticias; contraseña en 
 python manage.py create_keys                # llavero de cifrado (una vez); copia de seguridad aparte
 python manage.py run_scheduler              # planificador de comprobaciones y entregas (--loop 60 para repetir)
 python manage.py demo_clock --advance-days 8   # reloj de la demo; solo con la variable DEMO_MODE=true
-pytest                                      # 251 pruebas
+pytest                                      # 268 pruebas
 python manage.py check
 python manage.py backup_create / backup_restore RUTA [--comprobar]   # copia completa y restauración verificada (solo en instalación vacía)
 python manage.py sync_incibe                # avisos de INCIBE desde sus RSS oficiales (o --from-file canal=ruta)
@@ -71,7 +71,8 @@ Versión real y demo en Windows: «Iniciar Legado Digital.cmd» (`LEGADO_MODE=re
 - `/paquetes-linux` (o `npm run linux:paquetes`): paquetes de Linux con Docker, carpeta del USB y huellas. `npm run check:huellas` comprueba que las huellas SHA-256 de las notas de versión y del USB coinciden con los archivos.
 - Skill `interfaz`: colores, iconos, jerarquía de botones y tono. Cárgala antes de tocar pantallas.
 - Si un fallo se repite, se corrige aquí (regla, hook o prueba), no solo en el código.
-- Todo esto solo se carga si Claude Code se abre en esta carpeta (`Documents\legado-digital`). Desde otra carpeta, ejecuta `node .claude/hooks/comprobar-tras-editar.mjs` a mano o `/verificar` antes de dar algo por terminado.
+- Todo esto solo se carga si Claude Code se abre en esta carpeta (`Documents\legado-digital`), y los hooks **al iniciar la sesión**: un cambio en `settings.json` se aplica en la sesión siguiente. Desde otra carpeta, o tras cambiar el hook, ejecuta el hook a mano (`echo '{"tool_input":{"file_path":"RUTA"}}' | node .claude/hooks/comprobar-tras-editar.mjs`) o `/verificar`.
+- El hook solo se dispara con las herramientas de edición (Edit/Write), no con scripts de consola: edita el código con ellas.
 - La revisión de pantallas (`pnpm run test:e2e:pantallas`) comprueba que el menú lateral quepa a 1366×768 y que «Bloquear ahora» y «Cerrar sesión» se vean a 1366×680.
 
 ## Reglas que se mantienen entre sesiones

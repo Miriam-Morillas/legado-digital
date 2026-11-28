@@ -9,7 +9,7 @@ Actualizado: 21 de noviembre de 2026. Basado en la planificación del Proyecto (
 | Etapa | Objetivo | Contenido |
 | --- | --- | --- |
 | 1.0 | Una demo funcional y comprobable. | M01-M22 y después D01-D03. Datos ficticios y controles reales de acceso, cifrado y persistencia. |
-| 2.0 | Orientación y protección de la cuenta. | Asistente de trámites con fuentes, lista personal de tareas, comprobación de contraseñas al establecerlas y avisos de seguridad seleccionados. (Adelantados a la demo: asistente con respuestas preparadas, avisos de INCIBE y MFA con TOTP. Pendiente: recuperación asistida si se pierden el móvil y los códigos de respaldo.) |
+| 2.0 | Orientación y protección de la cuenta. | Asistente de trámites con fuentes, lista personal de tareas, comprobación de contraseñas al establecerlas y avisos de seguridad seleccionados. (Adelantados a la demo: asistente con respuestas preparadas, avisos de INCIBE y MFA con TOTP. Recuperación asistida hecha para la demo; pendiente para la versión real: correo saliente y revisoras con MFA.) |
 | 3.0 | Operación y automatización con capacidad. | Monitorización de infraestructura (Wazuh o equivalente), clasificación de incidentes y tareas automáticas con permisos limitados. Valorar avisos de exposición de correo con autorización. |
 
 La numeración ordena las demostraciones. Antes de tratar datos de clientes reales hay que preparar y comprobar la operación segura, incluida la monitorización elegida, con independencia del número de versión.

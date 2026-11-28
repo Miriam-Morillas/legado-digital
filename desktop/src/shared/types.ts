@@ -140,6 +140,16 @@ export interface MfaStatus {
   enabled: boolean;
   enabled_at: string | null;
   backup_codes_left: number;
+  /** Recuperación asistida pendiente (la puede cancelar el titular). */
+  recovery_request: { created_at: string; available_at: string } | null;
+}
+/** Lo que ve una persona revisora: datos mínimos de la solicitud. */
+export interface MfaRecoveryItem {
+  id: number;
+  display_name: string;
+  created_at: string;
+  available_at: string;
+  ready: boolean;
 }
 export interface MfaSetup {
   secret: string;
@@ -405,6 +415,11 @@ export interface LegadoBridge {
   mfaConfirm(code: string): Promise<ApiResult<{ codes: string[]; sessionsClosed: number }>>;
   /** Vacía el reto del primer paso (al volver atrás). */
   cancelMfa(): Promise<ApiResult<null>>;
+  /** Recuperación asistida: se pide desde el segundo paso (usa el reto guardado); se cancela con sesión abierta. */
+  requestMfaRecovery(): Promise<ApiResult<{ availableAt: string; created: boolean }>>;
+  cancelMfaRecovery(): Promise<ApiResult<null>>;
+  listMfaRecoveries(): Promise<ApiResult<MfaRecoveryItem[]>>;
+  decideMfaRecovery(id: number, approve: boolean, evidence: string): Promise<ApiResult<{ state: string }>>;
   mfaDisable(currentPassword: string, code: string): Promise<ApiResult<null>>;
   mfaNewBackupCodes(currentPassword: string, code: string): Promise<ApiResult<string[]>>;
   register(email: string, displayName: string, password: string): Promise<ApiResult<{ user: User; recoveryCode: string }>>;
@@ -495,6 +510,10 @@ export const IPC = {
   mfaDisable: "legado:mfa-disable",
   mfaNewBackupCodes: "legado:mfa-backup-codes",
   cancelMfa: "legado:login-mfa-cancel",
+  requestMfaRecovery: "legado:mfa-recovery-request",
+  cancelMfaRecovery: "legado:mfa-recovery-cancel",
+  listMfaRecoveries: "legado:mfa-recovery-list",
+  decideMfaRecovery: "legado:mfa-recovery-decide",
   register: "legado:register",
   recoverWithCode: "legado:recover-with-code",
   newRecoveryCode: "legado:recovery-code-new",

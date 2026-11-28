@@ -1,4 +1,4 @@
-import { useId, useState, type InputHTMLAttributes, type ReactNode } from "react";
+import { useId, useState, type InputHTMLAttributes, type ReactNode, type RefObject } from "react";
 
 import type { ApiError, LegadoBridge } from "../shared/types";
 
@@ -39,6 +39,22 @@ export function Field(props: {
       )}
     </div>
   );
+}
+
+/**
+ * Devuelve el foco a un control cuando de verdad puede recibirlo (por ejemplo, «Añadir…» vuelve a estar activo al
+ * cerrarse el formulario). Un setTimeout(0) llegaba a veces antes del renderizado y el foco se perdía en <body>.
+ */
+export function focusWhenReady(ref: RefObject<HTMLElement | null>, tries = 30): void {
+  const attempt = (left: number) => {
+    const el = ref.current;
+    if (el && el.isConnected && !(el as HTMLButtonElement).disabled) {
+      el.focus();
+      if (document.activeElement === el) return;
+    }
+    if (left > 0) requestAnimationFrame(() => attempt(left - 1));
+  };
+  requestAnimationFrame(() => attempt(tries));
 }
 
 /** Mensaje de error general, anunciado por los lectores de pantalla. No depende solo del color. */

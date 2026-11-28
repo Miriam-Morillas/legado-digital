@@ -87,6 +87,10 @@ INSTALLED_APPS = [
 
 # D02: cada cuántos días conviene revisar las instrucciones de un elemento (regla «revisión antigua»).
 READINESS_REVIEW_DAYS = int(env("READINESS_REVIEW_DAYS", "180"))
+# Recuperación asistida de la verificación en dos pasos: días de espera obligatoria antes de poder aprobarla.
+MFA_RECOVERY_WAIT_DAYS = int(env("MFA_RECOVERY_WAIT_DAYS", "7"))
+if MFA_RECOVERY_WAIT_DAYS < 1:
+    raise ImproperlyConfigured("MFA_RECOVERY_WAIT_DAYS debe ser al menos 1: la espera es una de las protecciones de la recuperación.")
 
 # Comprobaciones, avisos y entrega (SPEC §7). En días; la demo los recorre con el reloj de demostración (T-04).
 CONTINUITY = {

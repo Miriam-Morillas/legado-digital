@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 
 import type { ApiError, PersonInput, Projection, TrustedPerson } from "../shared/types";
-import { ErrorBox, Field, formatDate, getBridge } from "./ui";
+import { ErrorBox, Field, focusWhenReady, formatDate, getBridge } from "./ui";
 import { Icon } from "./icons";
 
 const EMPTY: PersonInput = { name: "", email: "", relationship: "", can_receive: false };
@@ -35,7 +35,7 @@ export function PeopleView() {
 
   useEffect(() => void load(), [load]);
 
-  const refocus = () => window.setTimeout(() => addButton.current?.focus(), 0);
+  const refocus = () => focusWhenReady(addButton);
 
   const act = async (person: TrustedPerson, kind: "invite" | "revoke" | "delete") => {
     setBusyId(person.id);

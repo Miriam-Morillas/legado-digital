@@ -26,6 +26,7 @@ import type {
   User,
   MfaPending,
   MfaSetup,
+  MfaRecoveryItem,
   MfaStatus,
 } from "../shared/types";
 import { DOCUMENT_MAX_BYTES } from "../shared/types";
@@ -188,6 +189,39 @@ export class Session {
   cancelMfa(): Promise<ApiResult<null>> {
     this.mfaChallenge = null;
     return Promise.resolve({ ok: true, data: null });
+  }
+
+  /** Recuperación asistida desde el segundo paso: el reto (guardado aquí) demuestra la contraseña. No da acceso. */
+  requestMfaRecovery(): Promise<ApiResult<{ availableAt: string; created: boolean }>> {
+    return this.guard(async () => {
+      if (!this.mfaChallenge) {
+        return { ok: false, error: { kind: "invalid_input", message: "La verificación ha caducado. Vuelve a escribir tu correo y tu contraseña." } };
+      }
+      const body = { challenge: this.mfaChallenge };
+      const r = await this.call<{ available_at: string; created: boolean }>({ method: "POST", path: "/api/v1/auth/login/mfa/recovery/", body }, false);
+      return r.ok ? { ok: true, data: { availableAt: String(r.data.available_at), created: Boolean(r.data.created) } } : r;
+    });
+  }
+
+  cancelMfaRecovery(): Promise<ApiResult<null>> {
+    return this.guard(async () => {
+      const r = await this.call<null>({ method: "POST", path: "/api/v1/auth/mfa/recovery/cancel/", body: {} });
+      return r.ok ? { ok: true, data: null } : r;
+    });
+  }
+
+  listMfaRecoveries(): Promise<ApiResult<MfaRecoveryItem[]>> {
+    return this.guard(() => this.call<MfaRecoveryItem[]>({ method: "GET", path: "/api/v1/auth/mfa/recovery/requests/" }));
+  }
+
+  decideMfaRecovery(id: unknown, approve: unknown, evidence: unknown): Promise<ApiResult<{ state: string }>> {
+    return this.guard(async () => {
+      const pk = Number(id);
+      if (!Number.isInteger(pk) || pk <= 0) throw new InvalidInput("Solicitud no válida.");
+      const action = approve === true ? "approve" : "reject";
+      const body = { evidence: str(evidence, 2000, { required: true }) };
+      return this.call<{ state: string }>({ method: "POST", path: `/api/v1/auth/mfa/recovery/requests/${pk}/${action}/`, body });
+    });
   }
 
   mfaDisable(currentPassword: unknown, code: unknown): Promise<ApiResult<null>> {
