@@ -4,7 +4,13 @@ import type { ApiError, MfaSetup, MfaStatus } from "../shared/types";
 import { Icon } from "./icons";
 import { ErrorBox, Field, formatDate, getBridge, PasswordInput } from "./ui";
 
-type Stage = { kind: "idle" } | { kind: "password" } | { kind: "scan"; setup: MfaSetup } | { kind: "codes"; codes: string[] } | { kind: "disable" } | { kind: "renew" };
+type Stage =
+  | { kind: "idle" }
+  | { kind: "password" }
+  | { kind: "scan"; setup: MfaSetup }
+  | { kind: "codes"; codes: string[]; closed?: number }
+  | { kind: "disable" }
+  | { kind: "renew" };
 
 /**
  * «Mi cuenta» → verificación en dos pasos (TOTP estándar). Activar exige la contraseña y un primer código de la app;
@@ -80,21 +86,42 @@ export function MfaSection({ onStatus }: { onStatus: (message: string) => void }
           }}
         />
       )}
-      {stage.kind === "scan" && <ScanStep setup={stage.setup} onCancel={() => setStage({ kind: "idle" })} onConfirmed={(codes) => setStage({ kind: "codes", codes })} />}
-      {stage.kind === "codes" && <BackupCodes codes={stage.codes} onDone={() => done("Verificación en dos pasos activada.")} />}
+      {stage.kind === "scan" && (
+        <ScanStep setup={stage.setup} onCancel={() => setStage({ kind: "idle" })} onConfirmed={(codes, closed) => setStage({ kind: "codes", codes, closed })} />
+      )}
+      {stage.kind === "codes" && (
+        <BackupCodes
+          codes={stage.codes}
+          closed={stage.closed}
+          onDone={() => done(stage.closed === undefined ? "Códigos de respaldo nuevos guardados." : "Verificación en dos pasos activada.")}
+        />
+      )}
       {stage.kind === "renew" && (
-        <PasswordStep
-          intro="Los códigos de respaldo anteriores dejarán de valer."
+        <PasswordAndCodeStep
+          intro="Los códigos de respaldo anteriores dejarán de valer. Confirma con tu contraseña y un código de la app."
           submitLabel="Generar códigos nuevos"
+          danger={false}
           onCancel={() => setStage({ kind: "idle" })}
-          onSubmit={async (password) => {
-            const r = await getBridge().mfaNewBackupCodes(password);
+          onSubmit={async (password, code) => {
+            const r = await getBridge().mfaNewBackupCodes(password, code);
             if (r.ok) setStage({ kind: "codes", codes: r.data });
             return r.ok ? null : r.error;
           }}
         />
       )}
-      {stage.kind === "disable" && <DisableStep onCancel={() => setStage({ kind: "idle" })} onDisabled={() => done("Verificación en dos pasos desactivada.")} />}
+      {stage.kind === "disable" && (
+        <PasswordAndCodeStep
+          intro="Sin la verificación en dos pasos, bastará la contraseña para entrar. Para desactivarla, confirma con tu contraseña y un código."
+          submitLabel="Desactivar"
+          danger
+          onCancel={() => setStage({ kind: "idle" })}
+          onSubmit={async (password, code) => {
+            const r = await getBridge().mfaDisable(password, code);
+            if (r.ok) done("Verificación en dos pasos desactivada.");
+            return r.ok ? null : r.error;
+          }}
+        />
+      )}
     </div>
   );
 }
@@ -133,7 +160,7 @@ function PasswordStep(props: { intro: string; submitLabel: string; onCancel: () 
   );
 }
 
-function ScanStep({ setup, onCancel, onConfirmed }: { setup: MfaSetup; onCancel: () => void; onConfirmed: (codes: string[]) => void }) {
+function ScanStep({ setup, onCancel, onConfirmed }: { setup: MfaSetup; onCancel: () => void; onConfirmed: (codes: string[], closed: number) => void }) {
   const [code, setCode] = useState("");
   const [error, setError] = useState<ApiError | null>(null);
   const [busy, setBusy] = useState(false);
@@ -146,7 +173,7 @@ function ScanStep({ setup, onCancel, onConfirmed }: { setup: MfaSetup; onCancel:
     setBusy(true);
     const r = await getBridge().mfaConfirm(code);
     setBusy(false);
-    if (r.ok) onConfirmed(r.data);
+    if (r.ok) onConfirmed(r.data.codes, r.data.sessionsClosed);
     else setError(r.error);
   };
   const grouped = setup.secret.replace(/(.{4})/g, "$1 ").trim();
@@ -194,13 +221,14 @@ function QrCode({ rows }: { rows: string[] }) {
   const total = size + margin * 2;
   return (
     <svg className="mfa__qr" viewBox={`0 0 ${total} ${total}`} role="img" aria-label="Código QR para añadir la cuenta en tu app de autenticación" shapeRendering="crispEdges">
-      <rect width={total} height={total} fill="#ffffff" />
-      <path d={d} fill="#17324D" />
+      {/* Colores de la marca con el máximo contraste (marfil y azul tinta) para que la cámara lo lea */}
+      <rect width={total} height={total} fill="var(--c-superficie)" />
+      <path d={d} fill="var(--c-azul-profundo)" />
     </svg>
   );
 }
 
-function BackupCodes({ codes, onDone }: { codes: string[]; onDone: () => void }) {
+function BackupCodes({ codes, closed, onDone }: { codes: string[]; closed?: number; onDone: () => void }) {
   const [saved, setSaved] = useState(false);
   const [status, setStatus] = useState("");
   const save = async () => {
@@ -213,7 +241,15 @@ function BackupCodes({ codes, onDone }: { codes: string[]; onDone: () => void })
   };
   return (
     <div className="mfa__codes" data-testid="mfa-backup-codes">
-      <p className="hint">Paso 3 de 3. Guarda estos códigos de respaldo: cada uno sirve una vez si pierdes el móvil. Solo se muestran ahora.</p>
+      <p className="hint">
+        {closed === undefined ? "Códigos nuevos" : "Paso 3 de 3"}. Guarda estos códigos de respaldo: cada uno sirve una vez si pierdes el móvil. Solo se
+        muestran ahora.
+      </p>
+      {closed !== undefined && closed > 0 && (
+        <p className="notice notice--ok" role="status">
+          Por seguridad, se {closed === 1 ? "ha cerrado la sesión abierta" : `han cerrado las ${closed} sesiones abiertas`} en otros equipos.
+        </p>
+      )}
       <ol className="mfa__list">
         {codes.map((c) => (
           <li key={c}>
@@ -241,7 +277,13 @@ function BackupCodes({ codes, onDone }: { codes: string[]; onDone: () => void })
   );
 }
 
-function DisableStep({ onCancel, onDisabled }: { onCancel: () => void; onDisabled: () => void }) {
+function PasswordAndCodeStep(props: {
+  intro: string;
+  submitLabel: string;
+  danger: boolean;
+  onCancel: () => void;
+  onSubmit: (password: string, code: string) => Promise<ApiError | null>;
+}) {
   const [password, setPassword] = useState("");
   const [code, setCode] = useState("");
   const [error, setError] = useState<ApiError | null>(null);
@@ -249,14 +291,13 @@ function DisableStep({ onCancel, onDisabled }: { onCancel: () => void; onDisable
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     setBusy(true);
-    const r = await getBridge().mfaDisable(password, code);
+    const err = await props.onSubmit(password, code);
     setBusy(false);
-    if (r.ok) onDisabled();
-    else setError(r.error);
+    setError(err);
   };
   return (
     <form className="form" onSubmit={(e) => void submit(e)} noValidate aria-busy={busy}>
-      <p className="hint">Sin la verificación en dos pasos, bastará la contraseña para entrar. Para desactivarla, confirma con tu contraseña y un código.</p>
+      <p className="hint">{props.intro}</p>
       <ErrorBox error={error && !error.fields ? error : null} />
       <Field label="Contraseña actual" required errors={error?.fields?.current_password}>
         {(a) => <PasswordInput {...a} autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />}
@@ -265,10 +306,10 @@ function DisableStep({ onCancel, onDisabled }: { onCancel: () => void; onDisable
         {(a) => <input {...a} className="code-input" autoComplete="one-time-code" maxLength={20} value={code} onChange={(e) => setCode(e.target.value)} />}
       </Field>
       <div className="actions">
-        <button type="submit" className="btn btn--danger" disabled={busy}>
-          {busy ? "Desactivando…" : "Desactivar"}
+        <button type="submit" className={props.danger ? "btn btn--danger" : "btn"} disabled={busy}>
+          {busy ? "Comprobando…" : props.submitLabel}
         </button>
-        <button type="button" className="btn btn--link" onClick={onCancel}>
+        <button type="button" className="btn btn--link" onClick={props.onCancel}>
           Cancelar
         </button>
       </div>

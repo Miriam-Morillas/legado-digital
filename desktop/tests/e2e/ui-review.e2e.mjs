@@ -208,7 +208,7 @@ try {
       // A 200 % la ventana equivale a 683 px de ancho: el menú pasa a ser plegable
       const narrow = await page.getByRole("button", { name: "Menú" }).isVisible();
       if (narrow) await page.getByRole("button", { name: "Menú" }).click();
-      await page.locator("nav.sidebar").getByRole("button", { name: "Mi legado" }).click();
+      await page.locator("nav.sidebar").getByRole("button", { name: "Mi legado", exact: true }).click();
       await page.locator("main h1").first().waitFor();
       await shoot(`zoom${zoom * 100}-mi-legado`);
       const m = await metrics();

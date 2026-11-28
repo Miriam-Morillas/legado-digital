@@ -143,7 +143,7 @@ try {
   });
 
   await step("«Mi cuenta» genera un código de recuperación nuevo con la contraseña actual", async () => {
-    await page.getByRole("button", { name: "Mi cuenta" }).click();
+    await page.getByRole("button", { name: "Mi cuenta", exact: true }).click();
     await page.getByRole("button", { name: "Generar un código nuevo" }).click();
     await page.getByText("Escribe tu contraseña actual.").waitFor();
     await page.getByRole("form", { name: "Código de recuperación" }).getByLabel(/^Contraseña actual/).fill(newPassword);

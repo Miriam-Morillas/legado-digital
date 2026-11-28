@@ -48,6 +48,31 @@ def issue_token(request, user: User) -> Response:
     return Response(body, status=status.HTTP_200_OK, headers=NO_STORE)
 
 
+def locked_response(user):
+    until = mfa.locked_until(user)
+    hora = timezone.localtime(until).strftime("%H:%M")
+    return Response(
+        {"error": "mfa_locked", "detail": f"Demasiados códigos incorrectos seguidos. Por seguridad, espera hasta las {hora} para volver a intentarlo."},
+        status=status.HTTP_429_TOO_MANY_REQUESTS,
+    )
+
+
+def check_second_factor(user, code):
+    """Comprueba el código con la fila bloqueada. Devuelve (tipo, respuesta_de_error)."""
+    if mfa.locked_until(user):
+        return None, locked_response(user)
+    kind = mfa.verify(user, code)
+    if kind is None:
+        record("sesion.mfa_fallido", actor=user)
+        if mfa.locked_until(user):
+            record("mfa.bloqueo", actor=user)
+            return None, locked_response(user)
+        return None, Response({"code": ["El código no es correcto o ya se ha usado."]}, status=status.HTTP_400_BAD_REQUEST)
+    if kind == "respaldo":
+        record("mfa.respaldo_usado", actor=user)
+    return kind, None
+
+
 class PublicAuthView(APIView):
     """Vistas sin sesión: no leen la cabecera Authorization, así un token caducado no las bloquea."""
 
@@ -119,12 +144,9 @@ class LoginMfaView(PublicAuthView):
             )
         with transaction.atomic():
             user = User.objects.select_for_update().get(pk=found.pk)  # dos peticiones a la vez no aceptan el mismo código
-            kind = mfa.verify(user, serializer.validated_data["code"])
-        if kind is None:
-            record("sesion.mfa_fallido", actor=user)
-            return Response({"code": ["El código no es correcto o ya se ha usado."]}, status=status.HTTP_400_BAD_REQUEST)
-        if kind == "respaldo":
-            record("mfa.respaldo_usado", actor=user)
+            _, error = check_second_factor(user, serializer.validated_data["code"])
+        if error is not None:
+            return error
         record("sesion.iniciada", actor=user)
         return issue_token(request, user)
 
@@ -383,12 +405,15 @@ class MfaConfirmView(MfaBaseView):
         with transaction.atomic():
             locked = User.objects.select_for_update().get(pk=user.pk)
             codes = mfa.confirm_setup(locked, serializer.validated_data["code"])
+            if codes is not None:
+                # Las sesiones abiertas antes no pasaron el segundo factor: se cierran todas menos esta.
+                closed, _ = user.auth_token_set.exclude(digest=request.auth.digest).delete()
         if codes is None:
             return Response(
                 {"code": ["El código no coincide. Comprueba que la hora del móvil es correcta."]}, status=status.HTTP_400_BAD_REQUEST
             )
         record("mfa.activada", actor=user)
-        return Response({"backup_codes": codes}, headers=NO_STORE)
+        return Response({"backup_codes": codes, "sessions_closed": closed}, headers=NO_STORE)
 
 
 class MfaDisableView(MfaBaseView):
@@ -404,24 +429,32 @@ class MfaDisableView(MfaBaseView):
             return self.wrong_password(user)
         with transaction.atomic():
             locked = User.objects.select_for_update().get(pk=user.pk)
-            if mfa.verify(locked, serializer.validated_data["code"]) is None:
-                return Response({"code": ["El código no es correcto o ya se ha usado."]}, status=status.HTTP_400_BAD_REQUEST)
-            mfa.disable(locked)
+            _, error = check_second_factor(locked, serializer.validated_data["code"])
+            if error is None:
+                mfa.disable(locked)
+        if error is not None:
+            return error
         record("mfa.desactivada", actor=user)
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 
 class MfaBackupCodesView(MfaBaseView):
-    """Genera códigos de respaldo nuevos (los anteriores dejan de valer). Exige la contraseña."""
+    """Genera códigos de respaldo nuevos (los anteriores dejan de valer). Exige la contraseña y un código: con la
+    contraseña sola se podría crear un segundo factor sin el móvil."""
 
     def post(self, request):
         user = request.user
         if not mfa.is_enabled(user):
             return Response({"detail": "La verificación en dos pasos no está activada."}, status=status.HTTP_409_CONFLICT)
-        serializer = CurrentPasswordSerializer(data=request.data)
+        serializer = MfaDisableSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         if not user.check_password(serializer.validated_data["current_password"]):
             return self.wrong_password(user)
-        codes = mfa.new_backup_codes(user)
+        with transaction.atomic():
+            locked = User.objects.select_for_update().get(pk=user.pk)
+            _, error = check_second_factor(locked, serializer.validated_data["code"])
+            codes = mfa.new_backup_codes(locked) if error is None else None
+        if error is not None:
+            return error
         record("mfa.respaldo_renovado", actor=user)
         return Response({"backup_codes": codes}, headers=NO_STORE)

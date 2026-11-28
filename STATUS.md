@@ -19,6 +19,14 @@ Mínimos: **21 verificados** (M01-M03, M05-M22) y **1 bloqueado externamente** (
 
 Entorno de las pruebas de hoy: Windows 11 Home 26H2 (compilación 26300.9974), Python 3.13.14, Node 24.18.0, pnpm 12.21.0 y PostgreSQL 19.0 en el puerto 5433. Proyecto en la carpeta `Documents\legado-digital` de la cuenta de Windows.
 
+## Rediseño «cuaderno de legado» y verificación en dos pasos (28-11-2026)
+
+Encargo de rediseño de la persona responsable (prioridad: que la app no sea sosa) y MFA autorizado (regla 13). «Si no es seguro, no se hace»: Wazuh, la búsqueda de correos en filtraciones y una base propia de filtraciones siguen fuera.
+- **Estética (E09):** fuentes incluidas, bienvenida en dos zonas con ilustración e interacción, «Mi legado» con portada compacta, recorrido con la línea del cuaderno y resumen, mismo sistema en el resto. Comprobado a 1366×768, 1366×680, 1920×1080, ventana estrecha y zoom del 125 al 200 %.
+- **MFA (E08):** TOTP con QR y códigos de respaldo; ver SECURITY §6 bis. El revisor encontró 7 puntos (renovar códigos sin segundo factor, sesiones previas abiertas, bloqueo solo en memoria, reto reutilizable con parte del hash, coste de Argon2 en los códigos de respaldo, pruebas que faltaban, detalles de la app) y todos están corregidos con su prueba.
+- **Harness:** la revisión de pantallas comprueba la bienvenida; la prueba de ventana exige declarar cada operación nueva del puente; las pruebas pulsan los apartados del menú por su nombre exacto.
+- Pendiente: la prueba en Lubuntu (M04) con los paquetes nuevos.
+
 ## Portada e identidad visual (27-11-2026, noche)
 
 Petición: la app resultaba sosa al entrar. Autocrítica de la idea: una página de inicio aparte añadiría un clic y un quinto apartado (regla 3), así que la portada es la parte de arriba de «Mi legado» y la pantalla de acceso. El tono es sereno (diario, sobre, llave, corazón), sin motivos fúnebres ni emojis, y los iconos siempre van con texto. El icono de la app no cambia.

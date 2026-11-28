@@ -277,7 +277,8 @@ export function GuideCard({ onGo, userName }: { onGo: (target: GuideTarget) => v
                       className="journey__toggle"
                       aria-expanded={expanded}
                       aria-controls={`paso-detalle-${i + 1}`}
-                      aria-label={`${expanded ? "Ocultar" : "Ver"} el detalle de «${s.title}»`}
+                      aria-label={`${expanded ? "Ocultar" : "Ver"} el detalle del paso ${i + 1}`}
+                      aria-describedby={`guia-paso-${i + 1}`}
                       onClick={() => setOpen(expanded ? null : i)}
                     >
                       <Icon name="abajo" size={18} />
@@ -351,7 +352,11 @@ function SummaryRow({ icon, label, value, onClick }: { icon: IconName; label: st
         <span className="summary__icon" aria-hidden="true">
           <Icon name={icon} size={18} />
         </span>
-        <span className="summary__label">{label}</span>
+        <span className="summary__label">
+          <span className="sr-only">Ir a </span>
+          {label}
+          <span className="sr-only">: </span>
+        </span>
         <span className="summary__value">{value}</span>
       </button>
     </li>

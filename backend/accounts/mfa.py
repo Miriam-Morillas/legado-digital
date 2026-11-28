@@ -4,20 +4,24 @@ AES-256-GCM y el llavero aparte (documents/crypto.py), nunca en claro en Postgre
 
 - Un código ya usado no vale otra vez (se guarda el último intervalo aceptado).
 - Se acepta un intervalo de margen (±30 s) por diferencias de reloj.
-- Códigos de respaldo de un solo uso, guardados con el hasher de contraseñas de Django (Argon2).
+- Códigos de respaldo de un solo uso (unos 50 bits aleatorios), guardados como HMAC-SHA256 con una clave del servidor:
+  una sola consulta por intento, sin coste de CPU que se pueda provocar desde fuera.
+- Fallos seguidos → bloqueo temporal creciente guardado en la base de datos (no se borra al reiniciar el servidor).
 - Al iniciar sesión con MFA, el servidor no entrega el token hasta comprobar el segundo factor: entre medias solo hay
-  un «reto» firmado que caduca a los 5 minutos y no da acceso a nada por sí solo.
+  un «reto» firmado que caduca a los 5 minutos, deja de valer en cuanto se usa o cambian la contraseña o la MFA, y no
+  lleva nada derivado de la contraseña.
 """
 
 import base64
+import datetime as dt
 import secrets
 
 import pyotp
 import segno
-from django.contrib.auth.hashers import check_password, make_password
-from django.core import signing
 from django.db import transaction
+from django.core import signing
 from django.utils import timezone
+from django.utils.crypto import constant_time_compare, salted_hmac
 
 from documents import crypto
 
@@ -26,6 +30,9 @@ CHALLENGE_SALT = "legado.mfa.reto"
 CHALLENGE_MAX_AGE = 300  # segundos
 BACKUP_COUNT = 10
 BACKUP_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"
+LOCK_AFTER = 5  # fallos seguidos antes del primer bloqueo
+LOCK_BASE = dt.timedelta(minutes=15)  # se duplica en cada bloqueo siguiente
+LOCK_MAX = dt.timedelta(hours=24)
 
 
 def _aad(user, purpose: str) -> bytes:
@@ -59,23 +66,56 @@ def start_setup(user) -> dict:
     return {"secret": secret, "otpauth_uri": uri, "qr": qr_matrix(uri)}
 
 
+# ── bloqueo por fallos seguidos ──
+def locked_until(user):
+    until = user.mfa_locked_until
+    return until if until and until > timezone.now() else None
+
+
+def _register(user, ok: bool) -> None:
+    """Cuenta los fallos seguidos. A partir de LOCK_AFTER, bloquea 15 min, luego 30, 60… (máximo 24 h)."""
+    if ok:
+        if user.mfa_failures or user.mfa_locked_until:
+            user.mfa_failures, user.mfa_locked_until = 0, None
+            user.save(update_fields=["mfa_failures", "mfa_locked_until"])
+        return
+    user.mfa_failures += 1
+    if user.mfa_failures >= LOCK_AFTER and user.mfa_failures % LOCK_AFTER == 0:
+        rounds = user.mfa_failures // LOCK_AFTER
+        user.mfa_locked_until = timezone.now() + min(LOCK_BASE * (2 ** (rounds - 1)), LOCK_MAX)
+    user.save(update_fields=["mfa_failures", "mfa_locked_until"])
+
+
+def _clean_totp(code: str) -> str | None:
+    cleaned = (code or "").replace(" ", "").replace("-", "")
+    return cleaned if len(cleaned) == 6 and cleaned.isdigit() else None
+
+
 def _accept_totp(user, secret: str, code: str) -> bool:
     """Comprueba un código TOTP con ±1 intervalo y rechaza los intervalos ya usados (sin repeticiones)."""
-    code = "".join(ch for ch in code if ch.isdigit())
-    if len(code) != 6:
+    code = _clean_totp(code)
+    if code is None:
         return False
     totp = pyotp.TOTP(secret)
-    now = timezone.now()
-    current = totp.timecode(now)
+    current = totp.timecode(timezone.now())
     for offset in (0, -1, 1):
         step = current + offset
         if step <= user.mfa_last_step:
             continue
-        if secrets.compare_digest(totp.generate_otp(step), code):
+        if constant_time_compare(totp.generate_otp(step), code):
             user.mfa_last_step = step
             user.save(update_fields=["mfa_last_step"])
             return True
     return False
+
+
+# ── códigos de respaldo ──
+def _normalize_backup(code: str) -> str:
+    return "".join(ch for ch in (code or "").upper() if ch.isalnum())
+
+
+def _backup_digest(normalized: str) -> str:
+    return salted_hmac("legado.mfa.respaldo", normalized, algorithm="sha256").hexdigest()
 
 
 def new_backup_codes(user) -> list[str]:
@@ -86,14 +126,9 @@ def new_backup_codes(user) -> list[str]:
         MfaBackupCode.objects.filter(user=user).delete()
         for _ in range(BACKUP_COUNT):
             raw = "".join(secrets.choice(BACKUP_ALPHABET) for _ in range(10))
-            code = f"{raw[:5]}-{raw[5:]}"
-            MfaBackupCode.objects.create(user=user, code_hash=make_password(_normalize_backup(code)))
-            codes.append(code)
+            MfaBackupCode.objects.create(user=user, code_hash=_backup_digest(raw))
+            codes.append(f"{raw[:5]}-{raw[5:]}")
     return codes
-
-
-def _normalize_backup(code: str) -> str:
-    return "".join(ch for ch in (code or "").upper() if ch.isalnum())
 
 
 def _accept_backup(user, code: str) -> bool:
@@ -102,14 +137,23 @@ def _accept_backup(user, code: str) -> bool:
     normalized = _normalize_backup(code)
     if len(normalized) != 10:
         return False
-    for item in MfaBackupCode.objects.filter(user=user, used_at__isnull=True):
-        if check_password(normalized, item.code_hash):
-            item.used_at = timezone.now()
-            item.save(update_fields=["used_at"])
-            return True
-    return False
+    used = MfaBackupCode.objects.filter(user=user, code_hash=_backup_digest(normalized), used_at__isnull=True).update(used_at=timezone.now())
+    return used == 1
 
 
+def backup_codes_left(user) -> int:
+    from .models import MfaBackupCode
+
+    return MfaBackupCode.objects.filter(user=user, used_at__isnull=True).count()
+
+
+def _backup_codes_used(user) -> int:
+    from .models import MfaBackupCode
+
+    return MfaBackupCode.objects.filter(user=user, used_at__isnull=False).count()
+
+
+# ── activar, comprobar, desactivar ──
 def confirm_setup(user, code: str) -> list[str] | None:
     """Activa la MFA si el código corresponde al secreto pendiente. Devuelve los códigos de respaldo (una sola vez)."""
     if not user.mfa_pending:
@@ -122,19 +166,23 @@ def confirm_setup(user, code: str) -> list[str] | None:
         user.mfa_secret = _seal(user, secret, "activa")
         user.mfa_pending = ""
         user.mfa_enabled_at = timezone.now()
-        user.save(update_fields=["mfa_secret", "mfa_pending", "mfa_enabled_at", "mfa_last_step"])
+        user.mfa_failures, user.mfa_locked_until = 0, None
+        user.save(update_fields=["mfa_secret", "mfa_pending", "mfa_enabled_at", "mfa_last_step", "mfa_failures", "mfa_locked_until"])
         return new_backup_codes(user)
 
 
 def verify(user, code: str) -> str | None:
-    """Comprueba el segundo factor de una cuenta con MFA. Devuelve «totp», «respaldo» o None."""
-    if not is_enabled(user):
+    """Comprueba el segundo factor (con la fila bloqueada por quien llama). Devuelve «totp», «respaldo» o None.
+    Cuenta los fallos y aplica el bloqueo temporal; con la cuenta bloqueada no comprueba nada."""
+    if not is_enabled(user) or locked_until(user):
         return None
+    kind = None
     if _accept_totp(user, _open(user, user.mfa_secret, "activa"), code):
-        return "totp"
-    if _accept_backup(user, code):
-        return "respaldo"
-    return None
+        kind = "totp"
+    elif _accept_backup(user, code):
+        kind = "respaldo"
+    _register(user, kind is not None)
+    return kind
 
 
 def disable(user) -> None:
@@ -145,20 +193,21 @@ def disable(user) -> None:
         user.mfa_pending = ""
         user.mfa_enabled_at = None
         user.mfa_last_step = 0
-        user.save(update_fields=["mfa_secret", "mfa_pending", "mfa_enabled_at", "mfa_last_step"])
+        user.mfa_failures, user.mfa_locked_until = 0, None
+        user.save(update_fields=["mfa_secret", "mfa_pending", "mfa_enabled_at", "mfa_last_step", "mfa_failures", "mfa_locked_until"])
         MfaBackupCode.objects.filter(user=user).delete()
 
 
-def backup_codes_left(user) -> int:
-    from .models import MfaBackupCode
-
-    return MfaBackupCode.objects.filter(user=user, used_at__isnull=True).count()
+# ── reto del inicio de sesión ──
+def _challenge_state(user) -> str:
+    """Huella del estado que el reto debe encontrar intacto: cambia al cambiar la contraseña, al activar o desactivar
+    la MFA y en cuanto se acepta un código (TOTP o de respaldo). Así el reto sirve una sola vez. No expone nada."""
+    material = f"{user.pk}|{user.password}|{user.mfa_enabled_at}|{user.mfa_last_step}|{_backup_codes_used(user)}"
+    return salted_hmac(CHALLENGE_SALT, material, algorithm="sha256").hexdigest()
 
 
 def issue_challenge(user) -> str:
-    """Reto firmado para el segundo paso del inicio de sesión. Incluye una huella de la contraseña actual: si la
-    contraseña cambia entre medias, el reto deja de valer."""
-    return signing.dumps({"u": user.pk, "p": user.password[-16:]}, salt=CHALLENGE_SALT, compress=True)
+    return signing.dumps({"u": user.pk, "h": _challenge_state(user)}, salt=CHALLENGE_SALT, compress=True)
 
 
 def user_for_challenge(challenge: str):
@@ -169,6 +218,6 @@ def user_for_challenge(challenge: str):
     except signing.BadSignature:  # incluye SignatureExpired
         return None
     user = User.objects.filter(pk=data.get("u"), is_active=True).first()
-    if user is None or not secrets.compare_digest(user.password[-16:], str(data.get("p", ""))) or not is_enabled(user):
+    if user is None or not is_enabled(user) or not constant_time_compare(_challenge_state(user), str(data.get("h", ""))):
         return None
     return user

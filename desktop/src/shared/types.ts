@@ -402,9 +402,11 @@ export interface LegadoBridge {
   loginMfa(code: string): Promise<ApiResult<User>>;
   getMfa(): Promise<ApiResult<MfaStatus>>;
   mfaSetup(currentPassword: string): Promise<ApiResult<MfaSetup>>;
-  mfaConfirm(code: string): Promise<ApiResult<string[]>>;
+  mfaConfirm(code: string): Promise<ApiResult<{ codes: string[]; sessionsClosed: number }>>;
+  /** Vacía el reto del primer paso (al volver atrás). */
+  cancelMfa(): Promise<ApiResult<null>>;
   mfaDisable(currentPassword: string, code: string): Promise<ApiResult<null>>;
-  mfaNewBackupCodes(currentPassword: string): Promise<ApiResult<string[]>>;
+  mfaNewBackupCodes(currentPassword: string, code: string): Promise<ApiResult<string[]>>;
   register(email: string, displayName: string, password: string): Promise<ApiResult<{ user: User; recoveryCode: string }>>;
   recoverWithCode(email: string, code: string, newPassword: string): Promise<ApiResult<{ detail: string; recoveryCode: string }>>;
   newRecoveryCode(currentPassword: string): Promise<ApiResult<string>>;
@@ -492,6 +494,7 @@ export const IPC = {
   mfaConfirm: "legado:mfa-confirm",
   mfaDisable: "legado:mfa-disable",
   mfaNewBackupCodes: "legado:mfa-backup-codes",
+  cancelMfa: "legado:login-mfa-cancel",
   register: "legado:register",
   recoverWithCode: "legado:recover-with-code",
   newRecoveryCode: "legado:recovery-code-new",

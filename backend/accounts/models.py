@@ -55,6 +55,8 @@ class User(AbstractUser):
     mfa_pending = models.TextField(blank=True, default="")
     mfa_enabled_at = models.DateTimeField(null=True, blank=True)
     mfa_last_step = models.BigIntegerField(default=0)  # último intervalo TOTP aceptado: impide repetir un código
+    mfa_failures = models.PositiveIntegerField(default=0)  # fallos seguidos del segundo factor
+    mfa_locked_until = models.DateTimeField(null=True, blank=True)  # bloqueo temporal creciente
 
     USERNAME_FIELD = "email"
     EMAIL_FIELD = "email"
@@ -89,10 +91,10 @@ class User(AbstractUser):
 
 
 class MfaBackupCode(models.Model):
-    """Código de respaldo de un solo uso para la verificación en dos pasos. Solo se guarda su hash (Argon2)."""
+    """Código de respaldo de un solo uso para la verificación en dos pasos. Solo se guarda su HMAC (accounts/mfa.py)."""
 
     user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="mfa_backup_codes")
-    code_hash = models.CharField(max_length=256)
+    code_hash = models.CharField(max_length=64, db_index=True)  # HMAC-SHA256 con clave del servidor
     used_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:

@@ -64,6 +64,7 @@ EVENT_LABELS = {
     "sesion.mfa_solicitado": "Contraseña correcta; se pidió el código de verificación",
     "sesion.mfa_fallido": "Código de verificación incorrecto al entrar",
     "mfa.activada": "Verificación en dos pasos activada",
+    "mfa.bloqueo": "Verificación en dos pasos bloqueada un rato por códigos incorrectos",
     "mfa.desactivada": "Verificación en dos pasos desactivada",
     "mfa.respaldo_usado": "Acceso con un código de respaldo",
     "mfa.respaldo_renovado": "Códigos de respaldo renovados",

@@ -107,6 +107,18 @@ Cifrada como los mensajes, con su propia versión en los datos asociados. El tit
 
 - **Arranque automático del servidor (26-11-2026):** la app solo ejecuta un script fijo (`servidor-en-segundo-plano.cmd`) de la carpeta del proyecto en Documentos, y solo si no responde ningún servidor; lo para al cerrarse y no toca servidores que no arrancó. El servidor escucha solo en `127.0.0.1`. Quien pueda escribir en esa carpeta ya tiene la cuenta de Windows del usuario.
 
+## 6 bis. Verificación en dos pasos (implementada el 28-11-2026, opcional)
+
+- **Método:** TOTP estándar (RFC 6238) con una app de autenticación; sin criptografía propia (pyotp y segno, versiones fijadas con hash).
+- **Secreto:** cifrado con AES-256-GCM y el llavero aparte, con datos asociados distintos para el secreto pendiente y el activo. El QR se dibuja en la app a partir de una matriz: no se carga ninguna imagen ni servicio externo.
+- **Acceso:** con la contraseña correcta, el servidor no entrega el token; devuelve un reto firmado que caduca a los 5 minutos, deja de valer al primer uso correcto o si cambian la contraseña o la MFA, y no contiene nada derivado de la contraseña. El reto se queda en el proceso principal de la app (la interfaz no lo ve).
+- **Contra la fuerza bruta:** límites por minuto (IP y cuenta) y un bloqueo temporal creciente guardado en la base de datos (5 fallos seguidos → 15 minutos, después 30, 60… hasta 24 horas), que no se pierde al reiniciar el servidor. Cada fallo y cada bloqueo quedan en «Actividad».
+- **Repeticiones:** un código aceptado no vuelve a valer (se guarda el último intervalo); se admite ±1 intervalo por diferencias de reloj; las comprobaciones bloquean la fila de la cuenta.
+- **Códigos de respaldo:** 10, de un solo uso, con unos 50 bits aleatorios; se guardan como HMAC-SHA256 con una clave del servidor (si se cambia `DJANGO_SECRET_KEY`, dejan de valer y hay que generar otros).
+- **Gestión:** activar exige la contraseña y un primer código, y cierra las demás sesiones; renovar los códigos de respaldo y desactivar exigen la contraseña y un código.
+- **Recuperación:** recuperar la cuenta con el código de recuperación o el restablecimiento cambia la contraseña y cierra las sesiones, pero no desactiva la MFA. Si se pierden a la vez el móvil y los códigos de respaldo, la cuenta no se puede abrir: en esta demo no hay un proceso de recuperación asistida (anotado en ROADMAP).
+- **Límites:** protege el acceso a la cuenta; no protege frente a un equipo ya comprometido ni sustituye al bloqueo de la app. En producción, los límites por minuto necesitan una caché compartida (el bloqueo en base de datos no).
+
 ## 7. Qué no se afirma
 
 No se afirma cifrado de extremo a extremo, conocimiento cero, imposibilidad de acceso del operador, validez jurídica de las instrucciones ni cumplimiento certificado. Los controles de esta página son un plan hasta que su fila de `CHECKLIST.md` esté `verificado`.

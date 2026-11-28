@@ -177,12 +177,17 @@ export class Session {
     });
   }
 
-  mfaConfirm(code: unknown): Promise<ApiResult<string[]>> {
+  mfaConfirm(code: unknown): Promise<ApiResult<{ codes: string[]; sessionsClosed: number }>> {
     return this.guard(async () => {
       const body = { code: str(code, 20, { required: true }) };
-      const r = await this.call<{ backup_codes: string[] }>({ method: "POST", path: "/api/v1/auth/mfa/confirm/", body });
-      return r.ok ? { ok: true, data: r.data.backup_codes } : r;
+      const r = await this.call<{ backup_codes: string[]; sessions_closed?: number }>({ method: "POST", path: "/api/v1/auth/mfa/confirm/", body });
+      return r.ok ? { ok: true, data: { codes: r.data.backup_codes, sessionsClosed: Number(r.data.sessions_closed ?? 0) } } : r;
     });
+  }
+
+  cancelMfa(): Promise<ApiResult<null>> {
+    this.mfaChallenge = null;
+    return Promise.resolve({ ok: true, data: null });
   }
 
   mfaDisable(currentPassword: unknown, code: unknown): Promise<ApiResult<null>> {
@@ -193,9 +198,9 @@ export class Session {
     });
   }
 
-  mfaNewBackupCodes(currentPassword: unknown): Promise<ApiResult<string[]>> {
+  mfaNewBackupCodes(currentPassword: unknown, code: unknown): Promise<ApiResult<string[]>> {
     return this.guard(async () => {
-      const body = { current_password: str(currentPassword, 128, { trim: false, required: true }) };
+      const body = { current_password: str(currentPassword, 128, { trim: false, required: true }), code: str(code, 20, { required: true }) };
       const r = await this.call<{ backup_codes: string[] }>({ method: "POST", path: "/api/v1/auth/mfa/backup-codes/", body });
       return r.ok ? { ok: true, data: r.data.backup_codes } : r;
     });
@@ -253,6 +258,7 @@ export class Session {
     return this.guard(async () => {
       const result = await this.call<null>({ method: "POST", path: "/api/v1/auth/logout/" });
       this.store.clear();
+      this.mfaChallenge = null;
       if (!result.ok && result.error.kind !== "unauthorized") {
         return {
           ok: false,

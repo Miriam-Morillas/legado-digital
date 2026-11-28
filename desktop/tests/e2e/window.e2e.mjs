@@ -129,15 +129,17 @@ try {
     assert.equal(r.require, "undefined");
     assert.equal(r.process, "undefined");
     assert.equal(r.frozen, true);
+    // Superficie del puente: cada operación nueva debe declararse aquí a propósito (incluida la verificación en dos pasos)
     assert.deepEqual(r.bridge, [
-      "acceptInvitation", "activatePolicy", "addGuidanceTask", "appInfo", "approveCase", "authState", "changePassword",
-      "checkBackend", "confirmActivity", "confirmPasswordReset", "createInventory", "createPackage", "createPerson",
-      "createPolicy", "declineInvitation", "deleteDocument", "deleteGuidanceTask", "deleteInventory", "deletePackage",
-      "deletePerson", "downloadDocument", "downloadGuide", "downloadReceivedDocument", "downloadReceivedGuide",
-      "exportData", "getAccount", "getContinuity", "getGuidance", "getPackage", "getReadiness", "getReceived",
-      "getService", "invitePerson", "listActivity", "listAlerts", "listDocuments", "listGuidanceTasks", "listInventory",
-      "listPackages", "listPeople", "listPolicies", "listReceived", "listReviewCases", "listTrustedBy", "login",
-      "logout", "logoutAll", "lookupInvitation", "newRecoveryCode", "previewPerson", "recoverWithCode", "register",
+      "acceptInvitation", "activatePolicy", "addGuidanceTask", "appInfo", "approveCase", "authState", "cancelMfa",
+      "changePassword", "checkBackend", "confirmActivity", "confirmPasswordReset", "createInventory", "createPackage",
+      "createPerson", "createPolicy", "declineInvitation", "deleteDocument", "deleteGuidanceTask", "deleteInventory",
+      "deletePackage", "deletePerson", "downloadDocument", "downloadGuide", "downloadReceivedDocument",
+      "downloadReceivedGuide", "exportData", "getAccount", "getContinuity", "getGuidance", "getMfa", "getPackage",
+      "getReadiness", "getReceived", "getService", "invitePerson", "listActivity", "listAlerts", "listDocuments",
+      "listGuidanceTasks", "listInventory", "listPackages", "listPeople", "listPolicies", "listReceived",
+      "listReviewCases", "listTrustedBy", "login", "loginMfa", "logout", "logoutAll", "lookupInvitation", "mfaConfirm",
+      "mfaDisable", "mfaNewBackupCodes", "mfaSetup", "newRecoveryCode", "previewPerson", "recoverWithCode", "register",
       "rejectCase", "requestPasswordReset", "revealSecret", "revokePerson", "saveTextFile", "setCheckinInterval",
       "setGuidanceTaskStatus", "simulatePayment", "syncAlerts", "systemLockCount", "takeCase", "unlockReceived",
       "updateDisplayName", "updateDocument", "updateInventory", "updatePackage", "updatePerson", "uploadDocument",
@@ -294,7 +296,7 @@ try {
   });
 
   await step("«Actividad»: «Estoy bien» confirma y el historial no muestra contenido", async () => {
-    await page.getByRole("button", { name: "Actividad" }).click();
+    await page.getByRole("button", { name: "Actividad", exact: true }).click();
     await page.getByRole("heading", { name: "Actividad" }).waitFor();
     const card = page.getByTestId("checkin");
     assert.match(await card.innerText(), /Comprobación de actividad[\s\S]*Próxima comprobación[\s\S]*nunca entrega nada/);
@@ -326,7 +328,7 @@ try {
       dialog.showSaveDialog = async () => ({ canceled: false, filePath: out });
     }, saved);
 
-    await page.getByRole("button", { name: "Documentos" }).click();
+    await page.getByRole("button", { name: "Documentos", exact: true }).click();
     await page.getByText("Todavía no has subido ningún documento.").waitFor();
     await page.getByRole("button", { name: "Subir documento" }).click();
     const form = page.locator("form.form--panel");
@@ -370,7 +372,7 @@ try {
       body: JSON.stringify({ email: inviteeEmail, display_name: "Luis E2E", password }),
     });
     assert.equal(reg.status, 201);
-    await page.getByRole("button", { name: "Personas de confianza" }).click();
+    await page.getByRole("button", { name: "Personas de confianza", exact: true }).click();
     await page.getByRole("heading", { name: "Personas de confianza" }).waitFor();
     await page.getByText("Todavía no has añadido a nadie.").waitFor();
     await page.getByRole("button", { name: "Añadir persona" }).click();
@@ -400,7 +402,7 @@ try {
   });
 
   await step("prepara un paquete para esa persona, ve lo que recibiría y protege lo incluido", async () => {
-    await page.getByRole("button", { name: "Mi legado" }).click();
+    await page.getByRole("button", { name: "Mi legado", exact: true }).click();
     await page.getByRole("navigation", { name: "Partes de Mi legado" }).getByRole("button", { name: "Paquetes" }).click();
     await page.getByText("Todavía no has preparado ningún paquete.").waitFor();
     await page.getByRole("button", { name: "Preparar paquete" }).click();
@@ -427,7 +429,7 @@ try {
   });
 
   await step("la guía de inicio de «Mi legado» refleja lo hecho y lleva a cada paso", async () => {
-    await page.getByRole("button", { name: "Mi legado" }).click();
+    await page.getByRole("button", { name: "Mi legado", exact: true }).click();
     const guide = page.getByTestId("guide");
     await guide.getByText(/de 6 pasos completados/).waitFor();
     const text = await guide.innerText();
@@ -448,7 +450,7 @@ try {
     // Cada botón lleva a su sitio: a otro apartado o a una pestaña de «Mi legado»
     await guide.getByRole("button", { name: "Añadir una persona" }).click();
     await page.getByRole("heading", { name: "Personas de confianza", level: 1 }).waitFor();
-    await page.getByRole("button", { name: "Mi legado" }).click();
+    await page.getByRole("button", { name: "Mi legado", exact: true }).click();
     await page.getByTestId("guide").getByRole("button", { name: "Ver qué falta" }).click();
     await page.getByRole("heading", { name: "Preparación del plan", level: 1 }).waitFor();
     await page.getByRole("navigation", { name: "Partes de Mi legado" }).getByRole("button", { name: "Inventario" }).click();
@@ -483,15 +485,15 @@ try {
     await preview.getByRole("button", { name: "Aceptar" }).click();
     await page.getByRole("status").filter({ hasText: "Has aceptado la invitación de Prueba E2E" }).waitFor();
     await page.getByTestId("trusted-by").filter({ hasText: "Prueba E2E" }).waitFor();
-    await page.getByRole("button", { name: "Personas de confianza" }).click();
+    await page.getByRole("button", { name: "Personas de confianza", exact: true }).click();
     await page.getByText("Todavía no has añadido a nadie.").waitFor();
     // El paquete preparado para Luis no aparece en ningún sitio de su cuenta
-    await page.getByRole("button", { name: "Mi legado" }).click();
+    await page.getByRole("button", { name: "Mi legado", exact: true }).click();
     await page.getByRole("navigation", { name: "Partes de Mi legado" }).getByRole("button", { name: "Paquetes" }).click();
     await page.getByText("Todavía no has preparado ningún paquete.").waitFor();
     assert.doesNotMatch(await page.locator("main").innerText(), /Para Luis E2E|correo personal hay que cerrarlo/);
     // Sin una entrega aprobada no hay nada en «Paquetes recibidos»
-    await page.getByRole("button", { name: "Paquetes recibidos" }).click();
+    await page.getByRole("button", { name: "Paquetes recibidos", exact: true }).click();
     await page.getByText("No has recibido ningún paquete.").waitFor();
     await page.getByRole("button", { name: "Cerrar sesión" }).click();
     await page.getByRole("heading", { name: "Iniciar sesión" }).waitFor();
@@ -531,7 +533,7 @@ try {
   });
 
   await step("la titular ve que ha aceptado y puede revocarla con confirmación", async () => {
-    await page.getByRole("button", { name: "Personas de confianza" }).click();
+    await page.getByRole("button", { name: "Personas de confianza", exact: true }).click();
     const person = page.getByTestId("person");
     await person.filter({ hasText: "Ha aceptado" }).waitFor();
     assert.match(await person.innerText(), /No tiene acceso a tu legado/);
@@ -543,7 +545,7 @@ try {
   });
 
   await step("«Mi cuenta»: cambia el nombre, la contraseña y cierra todas las sesiones", async () => {
-    await page.getByRole("button", { name: "Mi cuenta" }).click();
+    await page.getByRole("button", { name: "Mi cuenta", exact: true }).click();
     await page.getByRole("heading", { name: "Mi cuenta", level: 1 }).waitFor();
     assert.match(await page.getByTestId("account").innerText(), new RegExp(email));
     // Nombre visible: se guarda y se ve en el menú lateral
@@ -564,10 +566,10 @@ try {
     await page.getByRole("button", { name: "Cambiar contraseña" }).click();
     await page.getByRole("status").filter({ hasText: "Contraseña cambiada" }).waitFor();
     // Esta sesión sigue abierta
-    await page.getByRole("button", { name: "Mi legado" }).click();
+    await page.getByRole("button", { name: "Mi legado", exact: true }).click();
     await page.getByRole("heading", { name: "Mi legado" }).waitFor();
     // Cerrar todas las sesiones pide confirmación y vuelve al acceso
-    await page.getByRole("button", { name: "Mi cuenta" }).click();
+    await page.getByRole("button", { name: "Mi cuenta", exact: true }).click();
     await page.getByRole("button", { name: "Cerrar sesión en todos los equipos" }).click();
     await page.getByRole("button", { name: "Sí, cerrar todas" }).click();
     await page.getByRole("heading", { name: "Iniciar sesión" }).waitFor();
@@ -581,7 +583,7 @@ try {
   await step("«Avisos de seguridad» muestra los avisos de INCIBE con su fuente y la relevancia posible", async () => {
     // Canal inventado con la estructura del RSS de INCIBE: la prueba no se conecta a internet.
     manage(["sync_incibe", "--from-file", `ciudadania=${path.join(here, "fixtures", "incibe-prueba.xml")}`], testDb);
-    await page.getByRole("button", { name: "Mi legado" }).click();
+    await page.getByRole("button", { name: "Mi legado", exact: true }).click();
     await page.getByRole("button", { name: "Añadir elemento" }).click();
     await page.locator("form.form--panel").getByLabel(/^Nombre/).fill("Correo de Prueba");
     await page.locator("form.form--panel").getByRole("button", { name: "Añadir", exact: true }).click();
@@ -634,7 +636,7 @@ try {
     await stepBox.getByRole("button", { name: "Acaba de fallecer alguien: por dónde empezar" }).click();
     assert.equal(await page.getByTestId("guidance-topic").count(), 6);
     // La lista se guarda en el servidor: sigue ahí al volver
-    await page.getByRole("button", { name: "Mi legado" }).click();
+    await page.getByRole("button", { name: "Mi legado", exact: true }).click();
     await page.getByRole("button", { name: "Necesito orientación" }).click();
     const saved = page.getByTestId("guidance-task").filter({ hasText: "La cuenta de Google" });
     await saved.waitFor();
@@ -648,7 +650,7 @@ try {
     for (const s of ["Mi legado", "Personas de confianza", "Documentos", "Actividad", "Qué está simulado", "no es cifrado de extremo a extremo"]) {
       assert.ok(text.toLowerCase().includes(s.toLowerCase()), `falta «${s}» en la ayuda`);
     }
-    await page.getByRole("button", { name: "Mi legado" }).click();
+    await page.getByRole("button", { name: "Mi legado", exact: true }).click();
     await page.getByRole("heading", { name: "Mi legado" }).waitFor();
   });
 

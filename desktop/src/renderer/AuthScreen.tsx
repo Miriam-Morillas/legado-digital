@@ -65,7 +65,15 @@ export function AuthScreen({ persistence, onSignedIn }: { persistence: Persisten
       {mode === "login" && (
         <LoginForm onSignedIn={onSignedIn} onMfa={() => go("mfa")} onForgot={() => go(appMode === "real" ? "recover" : "forgot")} />
       )}
-      {mode === "mfa" && <MfaForm onSignedIn={onSignedIn} onBack={() => go("login")} />}
+      {mode === "mfa" && (
+        <MfaForm
+          onSignedIn={onSignedIn}
+          onBack={() => {
+            void getBridge().cancelMfa();
+            go("login");
+          }}
+        />
+      )}
       {mode === "register" && (
         <RegisterForm
           onRegistered={(user, code) => {

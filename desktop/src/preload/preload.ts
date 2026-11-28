@@ -21,6 +21,7 @@ contextBridge.exposeInMainWorld(
     mfaConfirm: call("legado:mfa-confirm"),
     mfaDisable: call("legado:mfa-disable"),
     mfaNewBackupCodes: call("legado:mfa-backup-codes"),
+    cancelMfa: call("legado:login-mfa-cancel"),
     register: call("legado:register"),
     recoverWithCode: call("legado:recover-with-code"),
     newRecoveryCode: call("legado:recovery-code-new"),

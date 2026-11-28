@@ -38,6 +38,15 @@
       "checklist": "M12"
     },
     {
+      "id": "verificacion-dos-pasos",
+      "group": "funciones",
+      "stage": 1,
+      "status": "verified",
+      "checklist": "E08",
+      "title": "Verificación en dos pasos",
+      "text": "Opcional: además de la contraseña, un código de 6 cifras de una app de autenticación del móvil, con códigos de respaldo de un solo uso."
+    },
+    {
       "id": "revision",
       "group": "proceso",
       "stage": 1,

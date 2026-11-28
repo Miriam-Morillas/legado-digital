@@ -125,14 +125,14 @@ try {
   await step("D01-D03: Ana ensaya lo que recibiría Luis, revisa la preparación y descarga su guía", async () => {
     const before = await api(LUIS, "GET", "/api/v1/received/");
     await login(ANA);
-    await page.getByRole("button", { name: "Personas de confianza" }).click();
+    await page.getByRole("button", { name: "Personas de confianza", exact: true }).click();
     await page.getByRole("button", { name: "Ver lo que recibiría Luis" }).click();
     const reh = page.getByTestId("rehearsal");
     await reh.waitFor();
     assert.match(await reh.innerText(), /no tiene acceso a nada de esto[\s\S]*Para Luis[\s\S]*Acceso al router[\s\S]*Fotos de la familia/);
     assert.doesNotMatch(await reh.innerText(), /Para Marta|Plataforma de vídeo|clave-ficticia/);
     await page.screenshot({ path: path.join(shots, "entrega-0-ensayo.png") });
-    await page.getByRole("button", { name: "Mi legado" }).click();
+    await page.getByRole("button", { name: "Mi legado", exact: true }).click();
     await page.getByRole("navigation", { name: "Partes de Mi legado" }).getByRole("button", { name: "Preparación" }).click();
     const issues = page.getByTestId("readiness-issue");
     await issues.first().waitFor();
@@ -168,7 +168,7 @@ try {
 
   await step("Ana ve el proceso en «Actividad» con sus avisos", async () => {
     await login(ANA);
-    await page.getByRole("button", { name: "Actividad" }).click();
+    await page.getByRole("button", { name: "Actividad", exact: true }).click();
     const open = page.getByTestId("open-case");
     await open.waitFor();
     assert.match(await open.innerText(), /Revisión pendiente[\s\S]*recordatorio[\s\S]*aviso 2/);
@@ -200,7 +200,7 @@ try {
     assert.deepEqual(await api(LUIS, "GET", "/api/v1/received/"), []);
     assert.match(tick(2), /entregas 1/);
     await login(LUIS);
-    await page.getByRole("button", { name: "Paquetes recibidos" }).click();
+    await page.getByRole("button", { name: "Paquetes recibidos", exact: true }).click();
     const item = page.getByTestId("received");
     await item.filter({ hasText: "Para Luis" }).waitFor();
     assert.match(await item.innerText(), /De Ana Ruiz[\s\S]*Cerrado/);
@@ -257,7 +257,7 @@ try {
 
   await step("D03: Luis descarga la guía de su paquete, solo con lo suyo", async () => {
     await login(LUIS);
-    await page.getByRole("button", { name: "Paquetes recibidos" }).click();
+    await page.getByRole("button", { name: "Paquetes recibidos", exact: true }).click();
     await page.getByRole("button", { name: "Ver Para Luis" }).click();
     const gp = path.join(userData, "guia-luis.html");
     await app.evaluate(({ dialog: d }, out) => {
@@ -292,7 +292,7 @@ try {
 
   await step("Ana ve en su historial la entrega y que Luis la abrió", async () => {
     await login(ANA);
-    await page.getByRole("button", { name: "Actividad" }).click();
+    await page.getByRole("button", { name: "Actividad", exact: true }).click();
     const hist = page.getByRole("list", { name: "Historial" });
     await hist.getByText("Entrega de prueba hecha tras una aprobación (simulación)").waitFor();
     await hist.getByText("Un destinatario ha abierto su paquete").first().waitFor();

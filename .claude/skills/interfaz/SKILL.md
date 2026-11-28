@@ -16,6 +16,15 @@ La app trata un tema delicado (qué pasa con lo digital de alguien cuando falta)
 - **Icono de la app:** no se toca. Está decidido.
 - **Ilustraciones:** SVG en línea con los colores de la marca (`Journal` en `GuideCard.tsx`). Son decorativas (`aria-hidden`) y no cargan nada externo.
 
+## Sistema visual «cuaderno personal de legado» (28-11-2026)
+- **Fuentes incluidas** (`@fontsource`, OFL): Fraunces para títulos con carácter (h1, saludo, titular de bienvenida, nombre en la cabecera) e Inter para el resto. No dependas de fuentes del sistema.
+- **Firma visual: la línea del cuaderno.** Una línea fina vertical une hitos: el recorrido del plan, el historial de «Actividad» y el margen de la bienvenida. Úsala para secuencias; no la conviertas en decoración suelta.
+- **Escala:** h1 30–36 px, secciones 22 px, texto 16 px, metadatos 14 px; controles de 42 px; sombras `--shadow-1`/`--shadow-2`; transiciones con `--ease` (≈180 ms) y siempre con `prefers-reduced-motion`.
+- **Selector segmentado** (`.segmented`) para elegir entre dos o tres modos (acceso/registro, pestañas de sección).
+- **Bienvenida:** dos zonas (escena a la izquierda, acceso a la derecha); en ventana estrecha, el acceso va primero. A 1366×768 el formulario debe verse entero sin desplazar.
+- **Interacción:** nada avanza solo; lo desplegable usa `aria-expanded` + `aria-controls`; lo seleccionable, `aria-pressed`; los cambios se anuncian con `aria-live` cuando aportan.
+- **Nombres accesibles únicos:** un botón no debe repetir el nombre de un apartado del menú (los lectores y las pruebas se confunden). Si hace falta contexto, añade un prefijo oculto (`.sr-only`) dentro del botón, nunca un `aria-label` que no contenga el texto visible (axe: label-content-name-mismatch).
+
 ## Iconos
 - Están en `icons.tsx`: trazo de 1,7 px y `currentColor`.
 - Si falta uno, se dibuja allí, con el mismo estilo. No se instalan librerías de iconos.
@@ -44,4 +53,5 @@ Ejecuta desde `desktop/`, todo sin abrir ventanas:
 2. `pnpm run test:e2e`: plan, nombres de botones y encabezado sin «Demo».
 3. `pnpm run test:e2e:pantallas`: 1366×768, 1366×680, 1920×1080, ventana estrecha y zoom del 125 al 200 %. Revisa además las capturas de `tests/e2e/output/pantallas`.
 4. `pnpm run test:e2e:accesibilidad`: debe dar 0 incumplimientos de axe, contraste incluido.
-5. Si cambias un nombre de botón, busca en `tests/e2e/*.mjs` dónde se usa y actualízalo.
+5. Si cambias un nombre de botón, busca en `tests/e2e/*.mjs` dónde se usa y actualízalo. Los apartados del menú se pulsan con `exact: true`.
+6. Si añades una operación al puente (`preload.ts`), declárala en la lista de `window.e2e.mjs`: la prueba falla a propósito si aparece una operación sin declarar.

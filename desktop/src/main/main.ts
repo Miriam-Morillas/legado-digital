@@ -120,7 +120,8 @@ function registerIpc(): void {
   handle(IPC.mfaSetup, (current) => sessionApi.mfaSetup(current));
   handle(IPC.mfaConfirm, (code) => sessionApi.mfaConfirm(code));
   handle(IPC.mfaDisable, (current, code) => sessionApi.mfaDisable(current, code));
-  handle(IPC.mfaNewBackupCodes, (current) => sessionApi.mfaNewBackupCodes(current));
+  handle(IPC.mfaNewBackupCodes, (current, code) => sessionApi.mfaNewBackupCodes(current, code));
+  handle(IPC.cancelMfa, () => sessionApi.cancelMfa());
   handle(IPC.register, (email, name, password) => sessionApi.register(email, name, password));
   handle(IPC.recoverWithCode, (email, code, password) => sessionApi.recoverWithCode(email, code, password));
   handle(IPC.newRecoveryCode, (current) => sessionApi.newRecoveryCode(current));

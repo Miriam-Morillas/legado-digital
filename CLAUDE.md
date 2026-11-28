@@ -27,7 +27,7 @@ python manage.py seed_demo                  # cuentas ficticias; contraseña en 
 python manage.py create_keys                # llavero de cifrado (una vez); copia de seguridad aparte
 python manage.py run_scheduler              # planificador de comprobaciones y entregas (--loop 60 para repetir)
 python manage.py demo_clock --advance-days 8   # reloj de la demo; solo con la variable DEMO_MODE=true
-pytest                                      # 230 pruebas
+pytest                                      # 250 pruebas
 python manage.py check
 python manage.py backup_create / backup_restore RUTA [--comprobar]   # copia completa y restauración verificada (solo en instalación vacía)
 python manage.py sync_incibe                # avisos de INCIBE desde sus RSS oficiales (o --from-file canal=ruta)
@@ -47,7 +47,7 @@ App (`cd desktop`; **pnpm 12, no npm**; ver `desktop/README.md`):
 pnpm install                # bloquea scripts de instalación y versiones de menos de 7 días (pnpm-workspace.yaml)
 pnpm start                  # LEGADO_BACKEND_URL, por defecto http://127.0.0.1:8000
 pnpm run typecheck
-pnpm test                   # vitest, 84 pruebas
+pnpm test                   # vitest, 86 pruebas
 pnpm run test:e2e:pantallas # capturas y comprobaciones a 1366×768, 1920×1080, ventana estrecha y zoom 125/150/200 %
 pnpm run test:e2e:arranque  # la app arranca y para sola el servidor local (Windows; puerto 8000 libre)
 pnpm run test:e2e:bloqueo   # bloqueo manual, por inactividad (3 s en la prueba) y 5 contraseñas incorrectas

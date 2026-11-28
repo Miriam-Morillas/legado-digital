@@ -144,7 +144,7 @@ try {
   });
 
   await step("«Estoy bien» se confirma con teclado", async () => {
-    await page.getByRole("button", { name: "Actividad" }).focus();
+    await page.getByRole("button", { name: "Actividad", exact: true }).focus();
     await page.keyboard.press("Enter");
     await tabTo("Estoy bien · Confirmar actividad");
     assert.equal(await focusRing(), true);
