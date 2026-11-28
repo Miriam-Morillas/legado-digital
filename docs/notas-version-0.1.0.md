@@ -16,8 +16,8 @@ Primera versión de demostración. **Nombre provisional y datos ficticios:** no 
 | Archivo | Sistema | SHA-256 |
 | --- | --- | --- |
 | `legado-digital-0.1.0-win-x64.exe` | Windows 10/11, 64 bits | `0392b81fb163156bb9420fb1c87a2fbe4af07ca89a55dae716e3bdeb11b32be3` |
-| `legado-digital-0.1.0-linux-amd64.deb` | Ubuntu/Lubuntu 22.04 o posterior (recomendado en Linux) | `d65642361552ff40b064cfd579b9ac46cd5aa8307cc3abc1b6a9bcf62a8cd680` |
-| `legado-digital-0.1.0-linux-x86_64.AppImage` | Otras distribuciones de 64 bits | `ce687b2e81149df5f332d5052a3ebdc11cda312fa847776c6343bcdcc12c1508` |
+| `legado-digital-0.1.0-linux-amd64.deb` | Ubuntu/Lubuntu 22.04 o posterior (recomendado en Linux) | `2172545649def62137d8c1e6eed524c5838fd9485b388dc70b96d3527e760d08` |
+| `legado-digital-0.1.0-linux-x86_64.AppImage` | Otras distribuciones de 64 bits | `2781b1110d48efdd2a8fe05621306615b8eab291e07784ff47a935cfe3b457ac` |
 
 Los instaladores **no están firmados**. En Windows, SmartScreen pide «Más información» → «Ejecutar de todas formas». Comprueba el SHA-256 antes de instalar.
 
