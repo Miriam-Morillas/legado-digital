@@ -22,3 +22,17 @@ class LoginEmailThrottle(SimpleRateThrottle):
         if not email:
             return None
         return self.cache_format % {"scope": self.scope, "ident": email}
+
+
+class MfaUserThrottle(SimpleRateThrottle):
+    """Segundo paso del acceso: frena los intentos contra una misma cuenta (el reto identifica a quién)."""
+
+    scope = "mfa_user"
+
+    def get_cache_key(self, request, view):
+        from . import mfa
+
+        user = mfa.user_for_challenge(str(request.data.get("challenge", ""))) if hasattr(request, "data") else None
+        if user is None:
+            return None
+        return self.cache_format % {"scope": self.scope, "ident": user.pk}

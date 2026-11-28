@@ -24,6 +24,9 @@ import type {
   GuidanceTask,
   SecurityAlert,
   User,
+  MfaPending,
+  MfaSetup,
+  MfaStatus,
 } from "../shared/types";
 import { DOCUMENT_MAX_BYTES } from "../shared/types";
 import { apiDownload, apiRequest, apiUpload, type RequestOptions } from "./api";
@@ -128,10 +131,73 @@ export class Session {
     return { ok: true, data: result.data.user };
   }
 
-  login(email: unknown, password: unknown): Promise<ApiResult<User>> {
-    return this.guard(async () => {
+  /** Reto firmado del primer paso cuando la cuenta tiene MFA. Solo vive aquí (nunca llega a la interfaz) y caduca en el servidor. */
+  private mfaChallenge: string | null = null;
+
+  login(email: unknown, password: unknown): Promise<ApiResult<User | MfaPending>> {
+    return this.guard<User | MfaPending>(async () => {
       const body = { email: str(email, 254, { required: true }), password: str(password, 128, { trim: false, required: true }) };
-      return this.keepToken(await this.call<TokenResponse>({ method: "POST", path: "/api/v1/auth/login/", body }, false));
+      this.mfaChallenge = null;
+      const r = await this.call<TokenResponse & { mfa_required?: boolean; challenge?: string }>(
+        { method: "POST", path: "/api/v1/auth/login/", body },
+        false,
+      );
+      if (r.ok && r.data.mfa_required === true) {
+        if (typeof r.data.challenge !== "string") return { ok: false, error: { kind: "server", message: "Respuesta inesperada del servidor." } };
+        this.mfaChallenge = r.data.challenge;
+        return { ok: true, data: { mfaRequired: true } };
+      }
+      return this.keepToken(r);
+    });
+  }
+
+  loginMfa(code: unknown): Promise<ApiResult<User>> {
+    return this.guard(async () => {
+      if (!this.mfaChallenge) {
+        return { ok: false, error: { kind: "invalid_input", message: "La verificación ha caducado. Vuelve a escribir tu correo y tu contraseña." } };
+      }
+      const body = { challenge: this.mfaChallenge, code: str(code, 20, { required: true }) };
+      const kept = await this.keepToken(await this.call<TokenResponse>({ method: "POST", path: "/api/v1/auth/login/mfa/", body }, false));
+      if (kept.ok) this.mfaChallenge = null;
+      return kept;
+    });
+  }
+
+  getMfa(): Promise<ApiResult<MfaStatus>> {
+    return this.guard(() => this.call<MfaStatus>({ method: "GET", path: "/api/v1/auth/mfa/" }));
+  }
+
+  mfaSetup(currentPassword: unknown): Promise<ApiResult<MfaSetup>> {
+    return this.guard(async () => {
+      const body = { current_password: str(currentPassword, 128, { trim: false, required: true }) };
+      const r = await this.call<MfaSetup>({ method: "POST", path: "/api/v1/auth/mfa/setup/", body });
+      if (!r.ok) return r;
+      const qr = Array.isArray(r.data.qr) ? r.data.qr.filter((row) => typeof row === "string" && /^[01]+$/.test(row)) : [];
+      return { ok: true, data: { secret: String(r.data.secret), otpauth_uri: String(r.data.otpauth_uri), qr } };
+    });
+  }
+
+  mfaConfirm(code: unknown): Promise<ApiResult<string[]>> {
+    return this.guard(async () => {
+      const body = { code: str(code, 20, { required: true }) };
+      const r = await this.call<{ backup_codes: string[] }>({ method: "POST", path: "/api/v1/auth/mfa/confirm/", body });
+      return r.ok ? { ok: true, data: r.data.backup_codes } : r;
+    });
+  }
+
+  mfaDisable(currentPassword: unknown, code: unknown): Promise<ApiResult<null>> {
+    return this.guard(async () => {
+      const body = { current_password: str(currentPassword, 128, { trim: false, required: true }), code: str(code, 20, { required: true }) };
+      const r = await this.call<null>({ method: "POST", path: "/api/v1/auth/mfa/disable/", body });
+      return r.ok ? { ok: true, data: null } : r;
+    });
+  }
+
+  mfaNewBackupCodes(currentPassword: unknown): Promise<ApiResult<string[]>> {
+    return this.guard(async () => {
+      const body = { current_password: str(currentPassword, 128, { trim: false, required: true }) };
+      const r = await this.call<{ backup_codes: string[] }>({ method: "POST", path: "/api/v1/auth/mfa/backup-codes/", body });
+      return r.ok ? { ok: true, data: r.data.backup_codes } : r;
     });
   }
 

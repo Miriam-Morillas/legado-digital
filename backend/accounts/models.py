@@ -50,6 +50,11 @@ class User(AbstractUser):
     role = models.CharField("rol", max_length=20, choices=Role.choices, default=Role.TITULAR)
     # Hash del código de recuperación (accounts/recovery.py); el código solo se muestra una vez.
     recovery_code_hash = models.CharField(max_length=64, blank=True, default="")
+    # Verificación en dos pasos (accounts/mfa.py): secretos TOTP cifrados con el llavero, nunca en claro.
+    mfa_secret = models.TextField(blank=True, default="")
+    mfa_pending = models.TextField(blank=True, default="")
+    mfa_enabled_at = models.DateTimeField(null=True, blank=True)
+    mfa_last_step = models.BigIntegerField(default=0)  # último intervalo TOTP aceptado: impide repetir un código
 
     USERNAME_FIELD = "email"
     EMAIL_FIELD = "email"
@@ -81,3 +86,14 @@ class User(AbstractUser):
 
     def __str__(self) -> str:
         return f"{self.display_name} ({self.role})"
+
+
+class MfaBackupCode(models.Model):
+    """Código de respaldo de un solo uso para la verificación en dos pasos. Solo se guarda su hash (Argon2)."""
+
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="mfa_backup_codes")
+    code_hash = models.CharField(max_length=256)
+    used_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        verbose_name = "código de respaldo"

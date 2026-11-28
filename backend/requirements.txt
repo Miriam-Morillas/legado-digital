@@ -4,3 +4,5 @@ psycopg[binary]>=3.2,<3.3
 argon2-cffi>=23.1,<26
 django-rest-knox>=5.1,<5.2
 cryptography>=50.0,<51
+pyotp>=2.12,<2.13
+segno>=1.6,<1.7

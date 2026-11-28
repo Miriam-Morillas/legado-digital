@@ -132,6 +132,22 @@ export interface ApiError {
 
 export type ApiResult<T> = { ok: true; data: T } | { ok: false; error: ApiError };
 
+/** Verificación en dos pasos (TOTP). */
+export interface MfaPending {
+  mfaRequired: true;
+}
+export interface MfaStatus {
+  enabled: boolean;
+  enabled_at: string | null;
+  backup_codes_left: number;
+}
+export interface MfaSetup {
+  secret: string;
+  otpauth_uri: string;
+  /** Filas del código QR con «0» y «1»: la interfaz lo dibuja sin cargar imágenes. */
+  qr: string[];
+}
+
 export const CATEGORIES = {
   redes_sociales: "Redes sociales",
   correo: "Correo electrónico",
@@ -380,7 +396,15 @@ export interface LegadoBridge {
   checkBackend(): Promise<BackendStatus>;
   appInfo(): Promise<AppInfo>;
   authState(): Promise<AuthState>;
-  login(email: string, password: string): Promise<ApiResult<User>>;
+  /** Si la cuenta tiene verificación en dos pasos, devuelve { mfaRequired: true } y se sigue con loginMfa. */
+  login(email: string, password: string): Promise<ApiResult<User | MfaPending>>;
+  /** Segundo paso: código de la app de autenticación o de respaldo. El reto firmado se queda en el proceso principal. */
+  loginMfa(code: string): Promise<ApiResult<User>>;
+  getMfa(): Promise<ApiResult<MfaStatus>>;
+  mfaSetup(currentPassword: string): Promise<ApiResult<MfaSetup>>;
+  mfaConfirm(code: string): Promise<ApiResult<string[]>>;
+  mfaDisable(currentPassword: string, code: string): Promise<ApiResult<null>>;
+  mfaNewBackupCodes(currentPassword: string): Promise<ApiResult<string[]>>;
   register(email: string, displayName: string, password: string): Promise<ApiResult<{ user: User; recoveryCode: string }>>;
   recoverWithCode(email: string, code: string, newPassword: string): Promise<ApiResult<{ detail: string; recoveryCode: string }>>;
   newRecoveryCode(currentPassword: string): Promise<ApiResult<string>>;
@@ -462,6 +486,12 @@ export const IPC = {
   appInfo: "legado:app-info",
   authState: "legado:auth-state",
   login: "legado:login",
+  loginMfa: "legado:login-mfa",
+  getMfa: "legado:mfa-get",
+  mfaSetup: "legado:mfa-setup",
+  mfaConfirm: "legado:mfa-confirm",
+  mfaDisable: "legado:mfa-disable",
+  mfaNewBackupCodes: "legado:mfa-backup-codes",
   register: "legado:register",
   recoverWithCode: "legado:recover-with-code",
   newRecoveryCode: "legado:recovery-code-new",

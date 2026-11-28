@@ -4,7 +4,7 @@
   "nameStatus": "provisional",
   "nameNote": "Nombre de trabajo. No se ha comprobado disponibilidad de marca, dominio ni tiendas de aplicaciones.",
   "wordmarkParts": ["Legado", "Digital"],
-  "slogan": "Tranquilidad para ti y para quienes te quieren",
+  "slogan": "Tranquilidad para ti y quienes te importan",
   "metaDescription": "Organiza tus cuentas, documentos e instrucciones y prepara lo importante para tus personas de confianza. Versión de demostración con datos ficticios.",
   "lang": "es",
   "wordmarkFont": {
@@ -21,6 +21,7 @@
     "terracota": "#C87960",
     "terracotaTexto": "#A5543B",
     "terracotaClaro": "#F3C2AE",
+    "melocoton": "#F5E1D6",
     "azulClaro": "#C9D7FB",
     "textoSecundario": "#4A5B6D",
     "borde": "#E3DACB"

@@ -115,6 +115,12 @@ function registerIpc(): void {
   handle(IPC.appInfo, (): AppInfo => ({ name: BRAND_NAME, version: app.getVersion(), platform: process.platform, lockAfterSeconds: LOCK_AFTER_SECONDS }));
   handle(IPC.authState, () => sessionApi.authState());
   handle(IPC.login, (email, password) => sessionApi.login(email, password));
+  handle(IPC.loginMfa, (code) => sessionApi.loginMfa(code));
+  handle(IPC.getMfa, () => sessionApi.getMfa());
+  handle(IPC.mfaSetup, (current) => sessionApi.mfaSetup(current));
+  handle(IPC.mfaConfirm, (code) => sessionApi.mfaConfirm(code));
+  handle(IPC.mfaDisable, (current, code) => sessionApi.mfaDisable(current, code));
+  handle(IPC.mfaNewBackupCodes, (current) => sessionApi.mfaNewBackupCodes(current));
   handle(IPC.register, (email, name, password) => sessionApi.register(email, name, password));
   handle(IPC.recoverWithCode, (email, code, password) => sessionApi.recoverWithCode(email, code, password));
   handle(IPC.newRecoveryCode, (current) => sessionApi.newRecoveryCode(current));

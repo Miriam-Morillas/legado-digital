@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 
 import type { AccountInfo, ApiError, User } from "../shared/types";
+import { MfaSection } from "./MfaSection";
 import { ErrorBox, Field, formatDateTime, getBridge } from "./ui";
 
 const ROLE_TEXT: Record<User["role"], string> = {
@@ -29,7 +30,7 @@ export function AccountView(props: { onUserChanged: (user: User) => void; onSign
       <h1 id="titulo-seccion" tabIndex={-1}>
         Mi cuenta
       </h1>
-      <p className="intro">Tus datos de acceso: el nombre que ven los demás, la contraseña, el código de recuperación y las sesiones abiertas.</p>
+      <p className="intro">Tus datos de acceso: el nombre que ven los demás, la contraseña, la verificación en dos pasos, el código de recuperación y las sesiones abiertas.</p>
       <p className="sr-status" role="status" aria-live="polite">
         {status}
       </p>
@@ -62,6 +63,7 @@ export function AccountView(props: { onUserChanged: (user: User) => void; onSign
             }}
           />
           <PasswordForm onChanged={(message) => { setStatus(message); void load(); }} />
+          <MfaSection onStatus={setStatus} />
           <RecoverySection />
           <Sessions info={info} onSignedOut={props.onSignedOut} />
         </>

@@ -52,7 +52,7 @@ const setZoom = (z) => app.evaluate(({ BrowserWindow }, z) => BrowserWindow.getA
 const metrics = () =>
   page.evaluate(() => {
     const main = document.querySelector(".workspace__main");
-    const top = document.querySelector(".topbar").getBoundingClientRect().top;
+    const top = document.querySelector(".topbar").getBoundingClientRect().top; // cabecera presente en todas las pantallas
     if (main) main.scrollTop = main.scrollHeight; // se desplaza el contenido…
     const after = document.querySelector(".topbar").getBoundingClientRect().top; // …y la cabecera no se mueve
     const res = {
@@ -91,6 +91,48 @@ async function visit(label, file) {
 
 try {
   await page.getByRole("heading", { name: "Iniciar sesión" }).waitFor({ timeout: 20_000 });
+
+  await step("bienvenida a 1366×768: formulario entero a la vista, temas interactivos y «Mostrar contraseña»", async () => {
+    await setSize(1366, 768);
+    await setZoom(1);
+    await shoot("acceso-1366x768");
+    const box = await page.getByRole("button", { name: "Entrar" }).boundingBox();
+    const vh = await page.evaluate(() => document.querySelector("footer").getBoundingClientRect().top);
+    assert.ok(box && box.y + box.height <= vh, `«Entrar» queda fuera de la vista (${box?.y} + ${box?.height} > ${vh})`);
+    const scroll = await page.evaluate(() => { const m = document.querySelector("main.access"); return m.scrollHeight - m.clientHeight; });
+    assert.ok(scroll <= 1, `la bienvenida necesita desplazarse ${scroll}px a 1366×768`);
+    // Temas: el elegido queda marcado y cambia la descripción (clic y teclado), sin avance automático
+    const detail = page.locator("#scene-detalle");
+    const first = await detail.innerText();
+    await page.getByRole("button", { name: /Elige a tus personas/ }).click();
+    assert.equal(await page.getByRole("button", { name: /Elige a tus personas/ }).getAttribute("aria-pressed"), "true");
+    assert.notEqual(await detail.innerText(), first);
+    await page.getByRole("button", { name: /Deja tus instrucciones/ }).focus();
+    await page.keyboard.press("Enter");
+    assert.match(await detail.innerText(), /revisora/);
+    await page.waitForTimeout(1500);
+    assert.match(await detail.innerText(), /revisora/, "no avanza solo");
+    // Mostrar u ocultar la contraseña
+    const pass = page.getByLabel(/^Contraseña/);
+    await pass.fill("ejemplo-visible");
+    await page.getByRole("button", { name: "Mostrar contraseña" }).click();
+    assert.equal(await pass.getAttribute("type"), "text");
+    await page.getByRole("button", { name: "Ocultar contraseña" }).click();
+    assert.equal(await pass.getAttribute("type"), "password");
+    await pass.fill("");
+    const m = await metrics();
+    assert.equal(m.horizontal, 0);
+  });
+  await step("bienvenida a 1920×1080 y en ventana estrecha: dos zonas que se apilan sin perder el acceso", async () => {
+    await setSize(1920, 1080);
+    await shoot("acceso-1920x1080");
+    await setSize(760, 700);
+    await shoot("acceso-760x700");
+    const box = await page.getByRole("button", { name: "Entrar" }).boundingBox();
+    assert.ok(box && box.y < 700, "en ventana estrecha el acceso va primero");
+    assert.equal((await metrics()).horizontal, 0);
+    await setSize(1366, 768);
+  });
   await page.getByLabel(/^Correo electrónico/).fill("ana@demo.legado.test");
   await page.getByLabel(/^Contraseña/).fill(password);
   await page.getByRole("button", { name: "Entrar" }).click();

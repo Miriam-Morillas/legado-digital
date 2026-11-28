@@ -226,6 +226,31 @@ describe("Session", () => {
     expect(store.load(URL_A)).toBe("ld_tok");
   });
 
+  it("con verificación en dos pasos, el reto se queda en el proceso principal y el segundo paso lo usa", async () => {
+    const { session, store, calls } = setup({
+      "/api/v1/auth/login/": { ok: true, data: { mfa_required: true, challenge: "reto-firmado-secreto" } },
+      "/api/v1/auth/login/mfa/": { ok: true, data: { token: "ld_tok2", expiry: "x", user } },
+    });
+    const first = await session.login("ana@prueba.test", "clave-larga-de-prueba");
+    expect(first).toEqual({ ok: true, data: { mfaRequired: true } });
+    expect(JSON.stringify(first)).not.toContain("reto-firmado-secreto");
+    expect(store.load(URL_A)).toBeNull(); // todavía no hay sesión
+    const second = await session.loginMfa("123456");
+    expect(second).toEqual({ ok: true, data: user });
+    expect(calls.at(-1)).toMatchObject({ path: "/api/v1/auth/login/mfa/", body: { challenge: "reto-firmado-secreto", code: "123456" }, token: null });
+    expect(store.load(URL_A)).toBe("ld_tok2");
+    // El reto no se reutiliza después de entrar
+    const again = await session.loginMfa("654321");
+    expect(again.ok).toBe(false);
+  });
+
+  it("sin un primer paso válido, el segundo no llama al servidor", async () => {
+    const { session, calls } = setup({});
+    const r = await session.loginMfa("123456");
+    expect(r.ok).toBe(false);
+    expect(calls).toHaveLength(0);
+  });
+
   it("un 401 borra la sesión guardada", async () => {
     const { session, store } = setup({ "/api/v1/auth/me/": { ok: false, error: { kind: "unauthorized", message: "x" } } });
     store.save(URL_A, "ld_viejo");

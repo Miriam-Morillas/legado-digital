@@ -1,4 +1,4 @@
-import { useId, type ReactNode } from "react";
+import { useId, useState, type InputHTMLAttributes, type ReactNode } from "react";
 
 import type { ApiError, LegadoBridge } from "../shared/types";
 
@@ -76,4 +76,27 @@ export function formatDateTime(iso: string): string {
 export function todayIso(): string {
   const d = new Date();
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
+/**
+ * Campo de contraseña con «Mostrar» / «Ocultar». El botón no envía el formulario, indica su estado (aria-pressed) y
+ * queda después del campo en el orden de tabulación. Recibe los atributos de <Field> (id, aria-describedby…).
+ */
+export function PasswordInput(props: InputHTMLAttributes<HTMLInputElement> & { id: string }) {
+  const [visible, setVisible] = useState(false);
+  return (
+    <div className="password">
+      <input {...props} type={visible ? "text" : "password"} spellCheck={false} autoCapitalize="off" />
+      <button
+        type="button"
+        className="password__toggle"
+        aria-pressed={visible}
+        aria-controls={props.id}
+        aria-label={visible ? "Ocultar contraseña" : "Mostrar contraseña"}
+        onClick={() => setVisible((v) => !v)}
+      >
+        {visible ? "Ocultar" : "Mostrar"}
+      </button>
+    </div>
+  );
 }

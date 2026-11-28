@@ -166,6 +166,9 @@ REST_FRAMEWORK = {
     "DEFAULT_THROTTLE_RATES": {
         "login": env("THROTTLE_LOGIN", "20/min"),
         "login_email": env("THROTTLE_LOGIN_EMAIL", "5/min"),
+        "mfa": env("THROTTLE_MFA", "20/min"),
+        "mfa_user": env("THROTTLE_MFA_USER", "5/min"),
+        "mfa_manage": env("THROTTLE_MFA_MANAGE", "20/hour"),
         "register": env("THROTTLE_REGISTER", "10/hour"),
         "password_reset": env("THROTTLE_PASSWORD_RESET", "10/hour"),
         "password_change": env("THROTTLE_PASSWORD_CHANGE", "10/hour"),

@@ -2,6 +2,7 @@
 // invitación con el código en pantalla y recuperación de la cuenta sin correo.
 // Uso: pnpm run test:e2e:real  (base de datos propia «legado_e2e_real»; ventana fuera de la vista)
 import assert from "node:assert/strict";
+import { createHmac } from "node:crypto";
 import { mkdtempSync, rmSync } from "node:fs";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
@@ -27,6 +28,19 @@ const desktopDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), ".
 const userData = mkdtempSync(path.join(tmpdir(), "legado-e2e-real-"));
 
 const results = [];
+/** TOTP (RFC 6238) calculado en la prueba con la clave que muestra la app: así se prueba como lo haría un móvil. */
+function totp(secretBase32, offset = 0) {
+  const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+  let bits = "";
+  for (const ch of secretBase32.replace(/[\s=]/g, "").toUpperCase()) bits += alphabet.indexOf(ch).toString(2).padStart(5, "0");
+  const key = Buffer.from(bits.match(/.{8}/g).map((b) => parseInt(b, 2)));
+  const counter = Buffer.alloc(8);
+  counter.writeBigUInt64BE(BigInt(Math.floor(Date.now() / 30_000) + offset));
+  const mac = createHmac("sha1", key).update(counter).digest();
+  const o = mac[mac.length - 1] & 0xf;
+  return String((mac.readUInt32BE(o) & 0x7fffffff) % 1_000_000).padStart(6, "0");
+}
+
 async function step(name, fn) {
   try {
     await fn();
@@ -136,6 +150,57 @@ try {
     await page.getByRole("button", { name: "Generar un código nuevo" }).click();
     await page.getByTestId("new-recovery-code").waitFor();
     await axe("mi cuenta con código nuevo");
+  });
+
+  await step("verificación en dos pasos: se activa con QR y código, y sin el código no se entra", async () => {
+    const mfa = page.getByTestId("mfa");
+    await mfa.getByRole("button", { name: "Activar la verificación en dos pasos" }).click();
+    await mfa.getByLabel(/^Contraseña actual/).fill("no-es-la-contraseña");
+    await mfa.getByRole("button", { name: "Continuar" }).click();
+    await mfa.getByText("La contraseña no es correcta.").waitFor();
+    await mfa.getByLabel(/^Contraseña actual/).fill(newPassword);
+    await mfa.getByRole("button", { name: "Continuar" }).click();
+    const secret = (await mfa.getByTestId("mfa-secret").innerText()).replace(/\s/g, "");
+    assert.match(secret, /^[A-Z2-7]{32}$/);
+    assert.equal(await mfa.getByRole("img", { name: /Código QR/ }).count(), 1);
+    await axe("activar la verificación en dos pasos");
+    await mfa.getByLabel(/^Código de la app/).fill(totp(secret));
+    await mfa.getByRole("button", { name: "Activar" }).click();
+    const codesBox = mfa.getByTestId("mfa-backup-codes");
+    await codesBox.waitFor();
+    const backup = (await codesBox.locator("code").allInnerTexts()).map((c) => c.trim());
+    assert.equal(backup.length, 10);
+    await axe("códigos de respaldo");
+    await mfa.getByLabel("Los he guardado en un lugar seguro").check();
+    await mfa.getByRole("button", { name: "Terminar" }).click();
+    await mfa.getByTestId("mfa-state").filter({ hasText: "Activada" }).waitFor();
+
+    // Al volver a entrar, la contraseña sola no basta
+    await page.getByRole("button", { name: "Cerrar sesión", exact: true }).click();
+    await page.getByLabel(/^Correo electrónico/).fill(email);
+    await page.getByLabel(/^Contraseña/).fill(newPassword);
+    await page.getByRole("button", { name: "Entrar" }).click();
+    await page.getByRole("heading", { name: "Verificación en dos pasos" }).waitFor();
+    await axe("segundo paso del acceso");
+    const valid = new Set([totp(secret, -1), totp(secret), totp(secret, 1)]);
+    let wrong = "000000";
+    while (valid.has(wrong)) wrong = String(Number(wrong) + 1).padStart(6, "0");
+    await page.getByLabel(/^Código de verificación/).fill(wrong);
+    await page.getByRole("button", { name: "Verificar y entrar" }).click();
+    await page.getByText("El código no es correcto o ya se ha usado.").waitFor();
+    assert.equal(await page.getByRole("heading", { name: "Mi legado" }).count(), 0);
+    await page.getByLabel(/^Código de verificación/).fill(totp(secret, 1)); // el de la activación ya está gastado
+    await page.getByRole("button", { name: "Verificar y entrar" }).click();
+    await page.getByRole("heading", { name: "Mi legado" }).waitFor();
+
+    // Sin el móvil: un código de respaldo sirve una vez
+    await page.getByRole("button", { name: "Cerrar sesión", exact: true }).click();
+    await page.getByLabel(/^Correo electrónico/).fill(email);
+    await page.getByLabel(/^Contraseña/).fill(newPassword);
+    await page.getByRole("button", { name: "Entrar" }).click();
+    await page.getByLabel(/^Código de verificación/).fill(backup[0]);
+    await page.getByRole("button", { name: "Verificar y entrar" }).click();
+    await page.getByRole("heading", { name: "Mi legado" }).waitFor();
   });
 
   await step("las pantallas nuevas no tienen problemas de accesibilidad (axe-core)", async () => {

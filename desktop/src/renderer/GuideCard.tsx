@@ -12,22 +12,37 @@ interface Step {
   why: string;
   state: StepState;
   detail: string;
+  facts: string[]; // resumen real del avance, visible al desplegar el paso
   target: GuideTarget;
   button: string;
   icon: IconName;
   optional?: boolean;
 }
+interface Summary {
+  items: number;
+  people: number;
+  accepted: number;
+  documents: number;
+  packages: number;
+  nextCheck: string | null;
+  openCase: boolean;
+}
 
 const STATE_LABEL: Record<StepState, string> = { hecho: "Hecho", en_curso: "En curso", pendiente: "Pendiente" };
+const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+const listed = (names: string[]) => (names.length > 3 ? `${names.slice(0, 3).join(", ")} y ${names.length - 3} más` : names.join(", "));
 
 /**
- * Guía de inicio, arriba de «Mi legado»: la idea del servicio en pocas líneas y los pasos para preparar el plan,
- * cada uno con su estado calculado a partir de los datos reales y un botón que lleva a donde se hace.
+ * Portada de «Mi legado»: saludo breve con el progreso real y una sola acción principal; debajo, el recorrido del plan
+ * (la línea del cuaderno une los pasos) y una columna de resumen. Todo sale de los datos reales: nada se marca como
+ * hecho por pulsar un botón, solo al guardar en su apartado.
  */
 export function GuideCard({ onGo, userName }: { onGo: (target: GuideTarget) => void; userName?: string }) {
   const mode = useMode();
   const [fresh, setFresh] = useState(false);
   const [steps, setSteps] = useState<Step[] | null>(null);
+  const [summary, setSummary] = useState<Summary | null>(null);
+  const [open, setOpen] = useState<number | null>(null);
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
@@ -50,15 +65,26 @@ export function GuideCard({ onGo, userName }: { onGo: (target: GuideTarget) => v
       const accepted = people.data.filter((p) => p.status === "aceptada").length;
       const receivers = people.data.filter((p) => p.can_receive).length;
       const withRecipient = pkgs.data.filter((p) => p.recipient).length;
-      const issues = ready.data.issues.length;
+      const issues = ready.data.issues;
       setFresh(inv.data.length === 0 && people.data.length === 0 && pkgs.data.length === 0);
-      setSteps([
+      setSummary({
+        items: inv.data.length,
+        people: people.data.length,
+        accepted,
+        documents: docs.data.length,
+        packages: pkgs.data.length,
+        nextCheck: cont.data.open_case ? null : cont.data.next_check_at,
+        openCase: Boolean(cont.data.open_case),
+      });
+      const list: Step[] = [
         {
           title: "Haz tu inventario",
           why: "Cuentas y servicios, y qué hacer con cada uno.",
           state: inv.data.length ? "hecho" : "pendiente",
-          detail: inv.data.length ? `${inv.data.length} ${inv.data.length === 1 ? "elemento" : "elementos"}` : "Aún no hay nada",
-          target: "inventario", icon: "inventario",
+          detail: inv.data.length ? plural(inv.data.length, "elemento", "elementos") : "Aún no hay nada",
+          facts: inv.data.length ? [`Anotado: ${listed(inv.data.map((i) => i.name))}.`] : ["Empieza por el correo y el móvil: suelen dar acceso a lo demás."],
+          target: "inventario",
+          icon: "inventario",
           button: "Añadir al inventario",
         },
         {
@@ -66,17 +92,23 @@ export function GuideCard({ onGo, userName }: { onGo: (target: GuideTarget) => v
           why: "Quién podría recibir algo. Aceptar no les da acceso.",
           state: accepted ? "hecho" : people.data.length ? "en_curso" : "pendiente",
           detail: people.data.length
-            ? `${people.data.length} ${people.data.length === 1 ? "persona" : "personas"}; ${accepted} ${accepted === 1 ? "ha aceptado" : "han aceptado"}`
+            ? `${plural(people.data.length, "persona", "personas")}; ${accepted} ${accepted === 1 ? "ha aceptado" : "han aceptado"}`
             : "Aún no hay nadie",
-          target: "personas", icon: "personas",
+          facts: people.data.length
+            ? people.data.slice(0, 4).map((p) => `${p.name}: ${p.status_label.toLowerCase()}${p.can_receive ? ", puede recibir paquetes" : ""}.`)
+            : ["Invita a alguien con quien hablarías de esto. Recibe un código y acepta desde su propia cuenta."],
+          target: "personas",
+          icon: "personas",
           button: "Añadir una persona",
         },
         {
           title: "Sube los documentos importantes",
           why: "Se guardan cifrados en el servidor.",
           state: docs.data.length ? "hecho" : "pendiente",
-          detail: docs.data.length ? `${docs.data.length} ${docs.data.length === 1 ? "documento" : "documentos"}` : "Ninguno todavía",
-          target: "documentos", icon: "documentos",
+          detail: docs.data.length ? plural(docs.data.length, "documento", "documentos") : "Ninguno todavía",
+          facts: docs.data.length ? [`Guardado: ${listed(docs.data.map((d) => d.title))}.`] : ["Es opcional. Por ejemplo, una carta o una copia de tus instrucciones."],
+          target: "documentos",
+          icon: "documentos",
           button: "Subir un archivo",
           optional: true,
         },
@@ -85,36 +117,45 @@ export function GuideCard({ onGo, userName }: { onGo: (target: GuideTarget) => v
           why: "Un mensaje y lo que recibiría cada persona.",
           state: pkgs.data.length && withRecipient === pkgs.data.length ? "hecho" : pkgs.data.length ? "en_curso" : "pendiente",
           detail: pkgs.data.length
-            ? `${pkgs.data.length} ${pkgs.data.length === 1 ? "paquete" : "paquetes"}${withRecipient < pkgs.data.length ? `; ${pkgs.data.length - withRecipient} sin destinatario` : ""}`
+            ? `${plural(pkgs.data.length, "paquete", "paquetes")}${withRecipient < pkgs.data.length ? `; ${pkgs.data.length - withRecipient} sin destinatario` : ""}`
             : receivers
               ? "Aún no hay paquetes"
               : "Primero marca a alguien con «Puede recibir paquetes»",
-          target: "paquetes", icon: "paquete",
+          facts: pkgs.data.length
+            ? pkgs.data.slice(0, 4).map((p) => `${p.title}: ${p.recipient ? `para ${p.recipient.name}` : "sin destinatario"}.`)
+            : ["Cada paquete lleva un mensaje y lo que eliges del inventario y de tus documentos."],
+          target: "paquetes",
+          icon: "paquete",
           button: "Preparar un paquete",
         },
         {
           title: "Confirma de vez en cuando que estás bien",
           why: "Si no respondes, hay avisos y una revisión.",
           state: cont.data.open_case ? "en_curso" : "hecho",
-          detail: cont.data.open_case
-            ? "Tienes un aviso pendiente: confirma en «Actividad»"
-            : `Próxima comprobación: ${formatDate(cont.data.next_check_at)}`,
-          target: "actividad", icon: "bien",
+          detail: cont.data.open_case ? "Tienes un aviso pendiente: confirma en «Actividad»" : `Próxima comprobación: ${formatDate(cont.data.next_check_at)}`,
+          facts: [
+            cont.data.open_case
+              ? "Hay un aviso abierto. Con pulsar «Estoy bien» en «Actividad» se cierra."
+              : "Si un día no respondes, primero llegan avisos y después una persona revisa el caso. La falta de respuesta nunca entrega nada por sí sola.",
+          ],
+          target: "actividad",
+          icon: "bien",
           button: "Confirmar que estoy bien",
         },
         {
           title: "Repasa la preparación",
           why: "Lo que conviene completar o revisar.",
-          state: !inv.data.length ? "pendiente" : issues ? "en_curso" : "hecho",
-          detail: !inv.data.length
-            ? "Cuando tengas algo en el inventario"
-            : issues
-              ? `${issues} ${issues === 1 ? "asunto pendiente" : "asuntos pendientes"}`
-              : "Nada pendiente",
-          target: "preparacion", icon: "preparacion",
+          state: !inv.data.length ? "pendiente" : issues.length ? "en_curso" : "hecho",
+          detail: !inv.data.length ? "Cuando tengas algo en el inventario" : issues.length ? plural(issues.length, "asunto pendiente", "asuntos pendientes") : "Nada pendiente",
+          facts: issues.length ? issues.slice(0, 3).map((i) => `${i.target.name}: ${i.message}`) : ["Cuando haya algo que completar o revisar, aparecerá aquí."],
+          target: "preparacion",
+          icon: "preparacion",
           button: "Ver qué falta",
         },
-      ]);
+      ];
+      setSteps(list);
+      const nextIndex = list.findIndex((s) => !s.optional && s.state !== "hecho");
+      setOpen(nextIndex >= 0 ? nextIndex : null);
     })();
     return () => {
       alive = false;
@@ -122,117 +163,198 @@ export function GuideCard({ onGo, userName }: { onGo: (target: GuideTarget) => v
   }, []);
 
   if (failed) return null; // la guía es una ayuda: si no carga, no estorba (cada apartado muestra sus propios errores)
-  if (!steps) {
+  if (!steps || !summary) {
     return (
-      <section className="card guide" aria-labelledby="titulo-plan" data-testid="guide">
-        <h2 id="titulo-plan">Tu plan</h2>
-        <p className="muted" role="status">
-          Cargando tu plan…
-        </p>
+      <section className="plan" aria-labelledby="titulo-plan" data-testid="guide">
+        <div className="plan__hero card">
+          <h2 id="titulo-plan">Tu plan</h2>
+          <p className="muted" role="status">
+            Cargando tu plan…
+          </p>
+        </div>
       </section>
     );
   }
-  const required = steps.filter((s) => !s.optional);
   const done = steps.filter((s) => s.state === "hecho").length;
-  const next = required.find((s) => s.state !== "hecho") ?? steps.find((s) => s.state !== "hecho");
-  const left = steps.length - done;
+  const nextIndex = steps.findIndex((s) => !s.optional && s.state !== "hecho");
+  const next = nextIndex >= 0 ? steps[nextIndex] : steps.find((s) => s.state !== "hecho");
   const first = (userName ?? "").trim().split(/\s+/)[0];
   const lead = fresh
-    ? "Te damos la bienvenida. Vamos a preparar tu legado paso a paso: cada paso lleva unos minutos y puedes dejarlo a medias."
+    ? "Te damos la bienvenida. Vamos paso a paso: cada uno lleva unos minutos y puedes dejarlo a medias."
     : next
-      ? `Tu plan avanza. ${left === 1 ? "Te queda un paso" : `Te quedan ${left} pasos`}: lo siguiente es «${next.title.toLowerCase()}».`
+      ? "Tus cuentas, documentos e instrucciones, organizados a tu ritmo."
       : "Tu plan está completo. Repásalo de vez en cuando para que siga al día.";
+  const pct = Math.round((done / steps.length) * 100);
+  const empty = summary.items + summary.people + summary.documents + summary.packages === 0;
+
   return (
-    <section className="card guide" aria-labelledby="eyebrow-plan titulo-plan" data-testid="guide">
-      <div className="guide__hero">
-        <div className="guide__hello">
-          <p className="guide__eyebrow" id="eyebrow-plan">
+    <section className="plan" aria-labelledby="eyebrow-plan titulo-plan" data-testid="guide">
+      <div className="plan__hero card">
+        <div className="plan__hello">
+          <p className="plan__eyebrow" id="eyebrow-plan">
             Tu plan
           </p>
           <h2 id="titulo-plan">{first ? `Hola, ${first}` : "Hola"}</h2>
-          <p className="guide__lead" data-testid={fresh ? "welcome" : undefined}>
+          <p className="plan__lead" data-testid={fresh ? "welcome" : undefined}>
             {lead}
           </p>
-          {next ? (
-            <button type="button" className="btn btn--big" onClick={() => onGo(fresh ? "empezar" : next.target)} data-testid="continue-plan">
-              {fresh ? "Empezar mi plan" : "Continuar mi plan"}
-              <Icon name="seguir" />
-            </button>
-          ) : (
-            <p className="guide__complete">
-              <Icon name="hecho" /> Plan completo
-            </p>
-          )}
         </div>
-        <div className="guide__meter">
-          <ProgressRing done={done} total={steps.length} />
-          <p className="guide__count" id="progreso-plan">
+        <div className="plan__progress">
+          <p className="plan__count" id="progreso-plan">
             {done} de {steps.length} pasos completados
           </p>
+          <div
+            className="progress"
+            role="progressbar"
+            aria-labelledby="progreso-plan"
+            aria-valuemin={0}
+            aria-valuemax={steps.length}
+            aria-valuenow={done}
+            aria-valuetext={`${done} de ${steps.length} pasos`}
+          >
+            <span className="progress__bar" style={{ width: `${pct}%` }} />
+          </div>
         </div>
-        <Journal />
-      </div>
-      <ol className="guide__steps">
-        {steps.map((s, i) => (
-          <li key={s.title} className={`guide__step guide__step--${s.state}`}>
-            <span className="guide__badge" aria-hidden="true">
-              <Icon name={s.icon} size={22} />
-              {s.state === "hecho" && (
-                <span className="guide__tick">
-                  <Icon name="hecho" size={12} />
-                </span>
-              )}
-            </span>
-            <div className="guide__text">
-              <h3 id={`guia-paso-${i + 1}`}>
-                {s.title}
-                {s.optional && <span className="tag tag--opcional">Opcional</span>}
-              </h3>
-              <p className="guide__why">
-                <span className={`step-state step-state--${s.state}`}>{STATE_LABEL[s.state]}</span>
-                {/* Un paso hecho solo necesita su resumen; el porqué se lee mientras está pendiente. */}
-                {s.state !== "hecho" && <> · {s.why}</>} · <span className="guide__detail">{s.detail}</span>
+        <div className="plan__cta">
+          {next ? (
+            <>
+              <button type="button" className="btn btn--big" onClick={() => onGo(fresh ? "empezar" : next.target)} data-testid="continue-plan">
+                {fresh ? "Empezar mi plan" : "Continuar mi plan"}
+                <Icon name="seguir" />
+              </button>
+              <p className="plan__next">
+                Siguiente: <strong>{next.title}</strong>
               </p>
-            </div>
-            <button
-              type="button"
-              className={s.state === "hecho" ? "btn btn--link" : "btn btn--secondary"}
-              onClick={() => onGo(s.target)}
-              aria-describedby={`guia-paso-${i + 1}`}
-            >
-              {s.state !== "hecho" && <Icon name={s.icon} size={18} />}
-              {s.button}
+            </>
+          ) : (
+            <button type="button" className="btn btn--secondary" onClick={() => onGo("preparacion")}>
+              <Icon name="preparacion" />
+              Revisar mi plan
             </button>
-          </li>
-        ))}
-      </ol>
-      <details className="guide__how">
-        <summary>Cómo funciona</summary>
-        <p>
-          Dejas preparado, para cada persona de confianza, lo que necesitará y lo que quieres decirle. Mientras confirmes que
-          estás bien, nadie recibe nada. Si un día no respondes, hay avisos, una persona revisa el caso y, solo si lo aprueba,
-          cada destinatario recibe su paquete
-          {mode === "demo" ? " (en esta demo, todo es una simulación con datos ficticios)." : " (en esta versión, la revisión y la entrega son simulaciones)."}
-        </p>
-      </details>
+          )}
+        </div>
+      </div>
+
+      <div className="plan__body">
+        <div className="plan__journey card">
+          <h3 className="plan__subhead">Tu recorrido</h3>
+          <ol className="journey">
+            {steps.map((s, i) => {
+              const isNext = i === nextIndex;
+              const expanded = open === i;
+              return (
+                <li key={s.title} className={`journey__step guide__step guide__step--${s.state}${isNext ? " journey__step--next" : ""}`}>
+                  <span className="journey__node guide__badge" aria-hidden="true">
+                    <Icon name={s.icon} size={20} />
+                    {s.state === "hecho" && (
+                      <span className="guide__tick">
+                        <Icon name="hecho" size={11} />
+                      </span>
+                    )}
+                  </span>
+                  <div className="journey__main">
+                    <h4 id={`guia-paso-${i + 1}`}>
+                      {s.title}
+                      {s.optional && <span className="tag tag--opcional">Opcional</span>}
+                      {isNext && <span className="tag tag--next">Siguiente paso</span>}
+                    </h4>
+                    <p className="guide__why">
+                      <span className={`step-state step-state--${s.state}`}>{STATE_LABEL[s.state]}</span> · <span className="guide__detail">{s.detail}</span>
+                    </p>
+                  </div>
+                  <div className="journey__actions">
+                    <button
+                      type="button"
+                      className={s.state === "hecho" ? "btn btn--link" : "btn btn--secondary btn--compact"}
+                      onClick={() => onGo(s.target)}
+                      aria-describedby={`guia-paso-${i + 1}`}
+                    >
+                      {s.state !== "hecho" && <Icon name={s.icon} size={18} />}
+                      {s.button}
+                    </button>
+                    <button
+                      type="button"
+                      className="journey__toggle"
+                      aria-expanded={expanded}
+                      aria-controls={`paso-detalle-${i + 1}`}
+                      aria-label={`${expanded ? "Ocultar" : "Ver"} el detalle de «${s.title}»`}
+                      onClick={() => setOpen(expanded ? null : i)}
+                    >
+                      <Icon name="abajo" size={18} />
+                    </button>
+                  </div>
+                  <div className="journey__more" id={`paso-detalle-${i + 1}`} hidden={!expanded}>
+                      <p>{s.why}</p>
+                      <ul>
+                        {s.facts.map((f) => (
+                          <li key={f}>{f}</li>
+                        ))}
+                      </ul>
+                  </div>
+                </li>
+              );
+            })}
+          </ol>
+          <details className="guide__how">
+            <summary>Cómo funciona</summary>
+            <p>
+              Dejas preparado, para cada persona de confianza, lo que necesitará y lo que quieres decirle. Mientras confirmes que
+              estás bien, nadie recibe nada. Si un día no respondes, hay avisos, una persona revisa el caso y, solo si lo aprueba,
+              cada destinatario recibe su paquete
+              {mode === "demo" ? " (en esta demo, todo es una simulación con datos ficticios)." : " (en esta versión, la revisión y la entrega son simulaciones)."}
+            </p>
+          </details>
+        </div>
+
+        <aside className="plan__summary card" aria-labelledby="resumen-titulo">
+          <h3 className="plan__subhead" id="resumen-titulo">
+            Resumen
+          </h3>
+          {empty ? (
+            <div className="summary-empty">
+              <Journal className="summary-empty__art" />
+              <p>Aquí verás de un vistazo lo que vas guardando. Empieza por una cuenta importante, como tu correo.</p>
+              <button type="button" className="btn btn--secondary btn--compact" onClick={() => onGo("empezar")}>
+                <Icon name="mas" size={18} />
+                Anotar mi primera cuenta
+              </button>
+            </div>
+          ) : (
+            <ul className="summary">
+              <SummaryRow icon="inventario" label="Cuentas y servicios" value={String(summary.items)} onClick={() => onGo("inventario")} />
+              <SummaryRow
+                icon="personas"
+                label="Personas de confianza"
+                value={summary.people ? `${summary.people} · ${summary.accepted} ${summary.accepted === 1 ? "aceptada" : "aceptadas"}` : "0"}
+                onClick={() => onGo("personas")}
+              />
+              <SummaryRow icon="documentos" label="Documentos" value={String(summary.documents)} onClick={() => onGo("documentos")} />
+              <SummaryRow icon="paquete" label="Paquetes" value={String(summary.packages)} onClick={() => onGo("paquetes")} />
+              <SummaryRow
+                icon="calendario"
+                label={summary.openCase ? "Aviso pendiente" : "Próxima comprobación"}
+                value={summary.openCase ? "Confirma en Actividad" : formatDate(summary.nextCheck)}
+                onClick={() => onGo("actividad")}
+              />
+            </ul>
+          )}
+        </aside>
+      </div>
     </section>
   );
 }
 
-/** Anillo de progreso. El número accesible va en el propio progressbar; el texto «N de M» queda debajo. */
-function ProgressRing({ done, total }: { done: number; total: number }) {
-  const r = 34;
-  const c = 2 * Math.PI * r;
+function SummaryRow({ icon, label, value, onClick }: { icon: IconName; label: string; value: string; onClick: () => void }) {
   return (
-    <div className="ring" role="progressbar" aria-labelledby="progreso-plan" aria-valuemin={0} aria-valuemax={total} aria-valuenow={done} aria-valuetext={`${done} de ${total} pasos`}>
-      <svg viewBox="0 0 80 80" width="92" height="92" aria-hidden="true">
-        <circle cx="40" cy="40" r={r} className="ring__track" />
-        <circle cx="40" cy="40" r={r} className="ring__bar" strokeDasharray={c} strokeDashoffset={c * (1 - done / total)} />
-      </svg>
-      <span className="ring__label" aria-hidden="true">
-        {done}/{total}
-      </span>
-    </div>
+    <li>
+      <button type="button" className="summary__row" onClick={onClick}>
+        <span className="summary__icon" aria-hidden="true">
+          <Icon name={icon} size={18} />
+        </span>
+        <span className="summary__label">{label}</span>
+        <span className="summary__value">{value}</span>
+      </button>
+    </li>
   );
 }
 

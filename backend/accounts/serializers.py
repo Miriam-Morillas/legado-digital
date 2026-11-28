@@ -80,3 +80,17 @@ class CurrentPasswordSerializer(serializers.Serializer):
 class PasswordResetConfirmSerializer(serializers.Serializer):
     code = serializers.CharField(max_length=200, trim_whitespace=True)
     new_password = serializers.CharField(max_length=128, write_only=True, trim_whitespace=False)
+
+
+class MfaCodeSerializer(serializers.Serializer):
+    code = serializers.CharField(max_length=20, trim_whitespace=True)
+
+
+class MfaLoginSerializer(serializers.Serializer):
+    challenge = serializers.CharField(max_length=500)
+    code = serializers.CharField(max_length=20, trim_whitespace=True)
+
+
+class MfaDisableSerializer(serializers.Serializer):
+    current_password = serializers.CharField(max_length=128, write_only=True, trim_whitespace=False)
+    code = serializers.CharField(max_length=20, trim_whitespace=True)

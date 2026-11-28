@@ -13,12 +13,15 @@ from rest_framework.views import APIView
 
 from core.models import record
 
-from . import recovery
+from . import mfa, recovery
 from .models import User
 from .reset import send_reset_email, user_for_code
 from .serializers import (
     CurrentPasswordSerializer,
     LoginSerializer,
+    MfaCodeSerializer,
+    MfaDisableSerializer,
+    MfaLoginSerializer,
     PasswordChangeSerializer,
     PasswordResetConfirmSerializer,
     PasswordResetRequestSerializer,
@@ -27,7 +30,7 @@ from .serializers import (
     RegisterSerializer,
     UserSerializer,
 )
-from .throttles import IPScopedThrottle, LoginEmailThrottle
+from .throttles import IPScopedThrottle, LoginEmailThrottle, MfaUserThrottle
 
 NO_STORE = {"Cache-Control": "no-store"}
 
@@ -89,6 +92,39 @@ class LoginView(PublicAuthView):
                 {"error": "invalid_credentials", "detail": "Correo o contraseña incorrectos."},
                 status=status.HTTP_400_BAD_REQUEST,
             )
+        if mfa.is_enabled(user):
+            # Contraseña correcta, pero falta el segundo factor: todavía no hay sesión ni token.
+            record("sesion.mfa_solicitado", actor=user)
+            return Response(
+                {"mfa_required": True, "challenge": mfa.issue_challenge(user)}, status=status.HTTP_200_OK, headers=NO_STORE
+            )
+        record("sesion.iniciada", actor=user)
+        return issue_token(request, user)
+
+
+class LoginMfaView(PublicAuthView):
+    """Segundo paso del acceso: el reto firmado del primer paso y un código de la app de autenticación (o de respaldo)."""
+
+    throttle_scope = "mfa"
+    throttle_classes = [IPScopedThrottle, MfaUserThrottle]
+
+    def post(self, request):
+        serializer = MfaLoginSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        found = mfa.user_for_challenge(serializer.validated_data["challenge"])
+        if found is None:
+            return Response(
+                {"error": "mfa_expired", "detail": "La verificación ha caducado. Vuelve a escribir tu correo y tu contraseña."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        with transaction.atomic():
+            user = User.objects.select_for_update().get(pk=found.pk)  # dos peticiones a la vez no aceptan el mismo código
+            kind = mfa.verify(user, serializer.validated_data["code"])
+        if kind is None:
+            record("sesion.mfa_fallido", actor=user)
+            return Response({"code": ["El código no es correcto o ya se ha usado."]}, status=status.HTTP_400_BAD_REQUEST)
+        if kind == "respaldo":
+            record("mfa.respaldo_usado", actor=user)
         record("sesion.iniciada", actor=user)
         return issue_token(request, user)
 
@@ -291,3 +327,101 @@ class VerifyPasswordView(APIView):
             record("sesion.desbloqueo_fallido", actor=request.user)
             return Response({"password": ["La contraseña no es correcta."]}, status=status.HTTP_400_BAD_REQUEST)
         return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class MfaBaseView(APIView):
+    permission_classes = [IsAuthenticated]
+    throttle_classes = [IPScopedThrottle]
+    throttle_scope = "mfa_manage"
+    http_method_names = ["post", "options"]
+
+    def wrong_password(self, user):
+        record("mfa.contrasena_incorrecta", actor=user)
+        return Response({"current_password": ["La contraseña no es correcta."]}, status=status.HTTP_400_BAD_REQUEST)
+
+
+class MfaStatusView(APIView):
+    permission_classes = [IsAuthenticated]
+    http_method_names = ["get", "head", "options"]
+
+    def get(self, request):
+        user = request.user
+        enabled = mfa.is_enabled(user)
+        return Response(
+            {
+                "enabled": enabled,
+                "enabled_at": user.mfa_enabled_at.isoformat() if enabled else None,
+                "backup_codes_left": mfa.backup_codes_left(user) if enabled else 0,
+            },
+            headers=NO_STORE,
+        )
+
+
+class MfaSetupView(MfaBaseView):
+    """Paso 1: con la contraseña actual, prepara un secreto nuevo y devuelve el QR. No activa nada todavía."""
+
+    def post(self, request):
+        user = request.user
+        if mfa.is_enabled(user):
+            return Response({"detail": "La verificación en dos pasos ya está activada."}, status=status.HTTP_409_CONFLICT)
+        serializer = CurrentPasswordSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        if not user.check_password(serializer.validated_data["current_password"]):
+            return self.wrong_password(user)
+        return Response(mfa.start_setup(user), headers=NO_STORE)
+
+
+class MfaConfirmView(MfaBaseView):
+    """Paso 2: un código de la app demuestra que se ha guardado bien. Activa la MFA y entrega los códigos de respaldo."""
+
+    def post(self, request):
+        user = request.user
+        if mfa.is_enabled(user):
+            return Response({"detail": "La verificación en dos pasos ya está activada."}, status=status.HTTP_409_CONFLICT)
+        serializer = MfaCodeSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        with transaction.atomic():
+            locked = User.objects.select_for_update().get(pk=user.pk)
+            codes = mfa.confirm_setup(locked, serializer.validated_data["code"])
+        if codes is None:
+            return Response(
+                {"code": ["El código no coincide. Comprueba que la hora del móvil es correcta."]}, status=status.HTTP_400_BAD_REQUEST
+            )
+        record("mfa.activada", actor=user)
+        return Response({"backup_codes": codes}, headers=NO_STORE)
+
+
+class MfaDisableView(MfaBaseView):
+    """Desactivar exige la contraseña y un código (de la app o de respaldo)."""
+
+    def post(self, request):
+        user = request.user
+        if not mfa.is_enabled(user):
+            return Response({"detail": "La verificación en dos pasos no está activada."}, status=status.HTTP_409_CONFLICT)
+        serializer = MfaDisableSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        if not user.check_password(serializer.validated_data["current_password"]):
+            return self.wrong_password(user)
+        with transaction.atomic():
+            locked = User.objects.select_for_update().get(pk=user.pk)
+            if mfa.verify(locked, serializer.validated_data["code"]) is None:
+                return Response({"code": ["El código no es correcto o ya se ha usado."]}, status=status.HTTP_400_BAD_REQUEST)
+            mfa.disable(locked)
+        record("mfa.desactivada", actor=user)
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class MfaBackupCodesView(MfaBaseView):
+    """Genera códigos de respaldo nuevos (los anteriores dejan de valer). Exige la contraseña."""
+
+    def post(self, request):
+        user = request.user
+        if not mfa.is_enabled(user):
+            return Response({"detail": "La verificación en dos pasos no está activada."}, status=status.HTTP_409_CONFLICT)
+        serializer = CurrentPasswordSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        if not user.check_password(serializer.validated_data["current_password"]):
+            return self.wrong_password(user)
+        codes = mfa.new_backup_codes(user)
+        record("mfa.respaldo_renovado", actor=user)
+        return Response({"backup_codes": codes}, headers=NO_STORE)
