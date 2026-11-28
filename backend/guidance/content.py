@@ -12,6 +12,8 @@ OFFICIAL_HOSTS = (
     "https://support.google.com/",
     "https://support.apple.com/",
     "https://support.microsoft.com/",
+    "https://www.incibe.es/",
+    "https://haveibeenpwned.com/",  # solo enlace: la app no consulta ni envía datos a este servicio
 )
 
 

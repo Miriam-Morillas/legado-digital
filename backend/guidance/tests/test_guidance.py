@@ -88,3 +88,27 @@ class TestApi:
         luis = client_for(make_user("luis"))
         luis.post(TASKS, {"topic": "legado_digital"}, format="json")
         assert luis.get("/api/v1/received/").json() == []
+
+
+def test_leak_topic_only_links_and_never_queries_the_service():
+    """«¿Aparecen sus cuentas en alguna filtración?»: solo orientación con enlaces oficiales. La app no consulta
+    Have I Been Pwned ni le envía datos (decisión del 28-11-2026: lo que no se puede garantizar, no se hace)."""
+    from pathlib import Path
+
+    from guidance.content import load
+
+    data = load()
+    topic = data["topics"]["filtraciones"]
+    assert any(o["next"] == "topic:filtraciones" for o in data["nodes"]["digital"]["options"])
+    hosts = {link["url"].split("/")[2] for link in topic["where"]}
+    assert hosts == {"haveibeenpwned.com", "www.incibe.es"}
+    assert "no consulta este servicio ni le envía ningún dato" in topic["purpose"]
+    assert "no garantiza" in topic["purpose"]
+    # Ningún código del servidor hace peticiones a ese servicio (solo aparece como enlace en el contenido)
+    root = Path(__file__).resolve().parents[2]
+    offenders = [
+        str(p.relative_to(root))
+        for p in root.rglob("*.py")
+        if ".venv" not in p.parts and "tests" not in p.parts and p.name != "content.py" and "haveibeenpwned" in p.read_text(encoding="utf-8", errors="ignore")
+    ]
+    assert offenders == []

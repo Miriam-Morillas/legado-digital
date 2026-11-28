@@ -25,6 +25,7 @@ Encargo de rediseño de la persona responsable (prioridad: que la app no sea sos
 - **Estética (E09):** fuentes incluidas, bienvenida en dos zonas con ilustración e interacción, «Mi legado» con portada compacta, recorrido con la línea del cuaderno y resumen, mismo sistema en el resto. Comprobado a 1366×768, 1366×680, 1920×1080, ventana estrecha y zoom del 125 al 200 %.
 - **MFA (E08):** TOTP con QR y códigos de respaldo; ver SECURITY §6 bis. El revisor encontró 7 puntos (renovar códigos sin segundo factor, sesiones previas abiertas, bloqueo solo en memoria, reto reutilizable con parte del hash, coste de Argon2 en los códigos de respaldo, pruebas que faltaban, detalles de la app) y todos están corregidos con su prueba.
 - **Harness:** la revisión de pantallas comprueba la bienvenida; la prueba de ventana exige declarar cada operación nueva del puente; las pruebas pulsan los apartados del menú por su nombre exacto.
+- **Orientación nueva:** «¿Aparecen sus cuentas en alguna filtración?», dentro de «Sus cuentas y servicios digitales». Solo enlaza a Have I Been Pwned (comprobar un correo y avisos gratuitos) y a INCIBE (contraseñas seguras y el 017); la app no consulta ese servicio ni envía datos (lo comprueba una prueba). Enlaces nuevos comprobados por título el 28-11-2026; la fecha general sigue en el 25-11 porque la web del Ministerio de Justicia no respondió hoy desde aquí.
 - Pendiente: la prueba en Lubuntu (M04) con los paquetes nuevos.
 
 ## Portada e identidad visual (27-11-2026, noche)

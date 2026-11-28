@@ -1,5 +1,5 @@
 {
-  "version": "2026-11-25",
+  "version": "2026-11-28",
   "checked_at": "2026-11-25",
   "scope": "España. Orientación general tras un fallecimiento y sobre cuentas digitales.",
   "disclaimer": "Orientación general preparada con fuentes oficiales, no asesoramiento jurídico. Comprueba siempre la página oficial enlazada: puede haber cambiado. Herencias con desacuerdos, situaciones internacionales o dudas sobre derechos concretos: consulta a una notaría, a la abogacía o al organismo competente.",
@@ -78,6 +78,10 @@
         {
           "label": "Otro servicio",
           "next": "topic:otros_servicios"
+        },
+        {
+          "label": "¿Aparecen sus cuentas en alguna filtración?",
+          "next": "topic:filtraciones"
         },
         {
           "label": "Dejó un plan en Legado Digital",
@@ -312,6 +316,39 @@
       "where": [],
       "deadline": null,
       "source": null
+    },
+    "filtraciones": {
+      "title": "Comprobar si sus cuentas aparecen en filtraciones",
+      "next_step": "Comprueba el correo en la página oficial de Have I Been Pwned. Si aparece, cambia la contraseña de ese servicio y de los que usen la misma, y activa la verificación en dos pasos donde se pueda.",
+      "purpose": "Saber si un correo aparece en filtraciones conocidas ayuda a proteger o cerrar cuentas a tiempo. Legado Digital no consulta este servicio ni le envía ningún dato: lo haces tú en su página. «Sin coincidencias» no garantiza que el correo no se haya filtrado: solo que no está en las filtraciones que conoce. Si la cuenta es de una persona fallecida, no intentes entrar con su contraseña: pide al servicio que la cierre o la gestione (ver «Sus cuentas y servicios digitales»).",
+      "needs": [
+        "El correo que quieres comprobar. Si es de otra persona, piensa si estaría de acuerdo.",
+        "Para recibir avisos de filtraciones futuras, cada persona verifica su propio correo en el servicio de avisos gratuito.",
+        "Si crees que han usado una cuenta sin permiso, puedes llamar gratis al 017 de INCIBE."
+      ],
+      "where": [
+        {
+          "label": "Have I Been Pwned: comprobar un correo",
+          "url": "https://haveibeenpwned.com/"
+        },
+        {
+          "label": "Have I Been Pwned: avisos gratuitos de filtraciones",
+          "url": "https://haveibeenpwned.com/NotifyMe"
+        },
+        {
+          "label": "INCIBE: gestión de contraseñas seguras",
+          "url": "https://www.incibe.es/ciudadania/tematicas/contrasenas-seguras"
+        },
+        {
+          "label": "INCIBE: Tu Ayuda en Ciberseguridad (017)",
+          "url": "https://www.incibe.es/linea-de-ayuda-en-ciberseguridad"
+        }
+      ],
+      "deadline": null,
+      "source": {
+        "name": "Have I Been Pwned e INCIBE",
+        "url": "https://www.incibe.es/linea-de-ayuda-en-ciberseguridad"
+      }
     }
   }
 }
