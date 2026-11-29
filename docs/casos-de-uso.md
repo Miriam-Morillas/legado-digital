@@ -103,6 +103,16 @@ Actores:
 - Excepciones:
   - Sin conexión: «No se ha podido comprobar».
 
+**[37 - Verificar el correo]**
+- Actor: cualquier cuenta con sesión iniciada (en la demo).
+- Objetivo: se ha comprobado que el correo es de quien tiene la cuenta, con un código de un solo uso enviado a ese correo, y queda la fecha de verificación.
+- Excepciones:
+  - El código no es correcto, ya se ha usado o ha caducado (24 horas).
+  - Cinco códigos incorrectos seguidos anulan el código: hay que pedir otro.
+  - El correo ya está verificado.
+  - La versión real no envía correos: se dice que no puede verificar la dirección (la cuenta funciona igual).
+  - Demasiados intentos seguidos.
+
 ## B. Mi legado
 
 **[13 - Añadir un elemento al inventario]**

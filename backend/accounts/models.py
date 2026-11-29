@@ -57,6 +57,11 @@ class User(AbstractUser):
     mfa_last_step = models.BigIntegerField(default=0)  # último intervalo TOTP aceptado: impide repetir un código
     mfa_failures = models.PositiveIntegerField(default=0)  # fallos seguidos del segundo factor
     mfa_locked_until = models.DateTimeField(null=True, blank=True)  # bloqueo temporal creciente
+    # Verificación del correo (accounts/email_verification.py): solo el hash del código, 24 h, un solo uso.
+    email_verified_at = models.DateTimeField(null=True, blank=True)
+    email_verification_hash = models.CharField(max_length=64, blank=True, default="")
+    email_verification_expires = models.DateTimeField(null=True, blank=True)
+    email_verification_failures = models.PositiveSmallIntegerField(default=0)
 
     USERNAME_FIELD = "email"
     EMAIL_FIELD = "email"

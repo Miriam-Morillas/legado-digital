@@ -335,6 +335,23 @@ export class Session {
     });
   }
 
+  /** Pide un código para verificar el correo. El código solo llega por correo (demo: buzón de desarrollo). */
+  requestEmailVerification(): Promise<ApiResult<string>> {
+    return this.guard(async () => {
+      const r = await this.call<{ detail: string }>({ method: "POST", path: "/api/v1/auth/email/verification/" });
+      return r.ok ? { ok: true, data: r.data.detail } : r;
+    });
+  }
+
+  /** Confirma el código de verificación del correo. */
+  confirmEmailVerification(code: unknown): Promise<ApiResult<string>> {
+    return this.guard(async () => {
+      const body = { code: str(code, 20, { required: true }) };
+      const r = await this.call<{ detail: string }>({ method: "POST", path: "/api/v1/auth/email/verification/confirm/", body });
+      return r.ok ? { ok: true, data: r.data.detail } : r;
+    });
+  }
+
   /** Cierra todas las sesiones de la cuenta (también esta) y borra el token de este equipo. */
   logoutAll(): Promise<ApiResult<null>> {
     return this.guard(async () => {

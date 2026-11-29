@@ -91,6 +91,9 @@ export interface AccountInfo {
   user: User;
   expiry: string;
   sessions: number;
+  /** Verificación del correo (manual de login): fecha o null; la versión real no envía correos. */
+  email_verified_at: string | null;
+  email_verification_available: boolean;
 }
 
 export interface User {
@@ -433,6 +436,8 @@ export interface LegadoBridge {
   updateDisplayName(name: string): Promise<ApiResult<AccountInfo>>;
   changePassword(current: string, next: string): Promise<ApiResult<string>>;
   logoutAll(): Promise<ApiResult<null>>;
+  requestEmailVerification(): Promise<ApiResult<string>>;
+  confirmEmailVerification(code: string): Promise<ApiResult<string>>;
   listAlerts(source?: string): Promise<ApiResult<{ sources: AlertSource[]; alerts: SecurityAlert[] }>>;
   syncAlerts(): Promise<ApiResult<{ sources: AlertSource[] }>>;
   getGuidance(): Promise<ApiResult<GuidanceContent>>;
@@ -541,6 +546,8 @@ export const IPC = {
   updateDisplayName: "legado:account-name",
   changePassword: "legado:account-password",
   logoutAll: "legado:logout-all",
+  requestEmailVerification: "legado:email-verification-request",
+  confirmEmailVerification: "legado:email-verification-confirm",
   listAlerts: "legado:alerts-list",
   syncAlerts: "legado:alerts-sync",
   getGuidance: "legado:guidance-get",

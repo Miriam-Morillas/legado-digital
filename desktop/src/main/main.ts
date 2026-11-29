@@ -137,6 +137,8 @@ function registerIpc(): void {
   handle(IPC.updateDisplayName, (name) => sessionApi.updateDisplayName(name));
   handle(IPC.changePassword, (current, next) => sessionApi.changePassword(current, next));
   handle(IPC.logoutAll, () => sessionApi.logoutAll());
+  handle(IPC.requestEmailVerification, () => sessionApi.requestEmailVerification());
+  handle(IPC.confirmEmailVerification, (code) => sessionApi.confirmEmailVerification(code));
   handle(IPC.listAlerts, (source) => sessionApi.listAlerts(source));
   handle(IPC.syncAlerts, () => sessionApi.syncAlerts());
   handle(IPC.getGuidance, () => sessionApi.getGuidance());

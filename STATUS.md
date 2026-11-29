@@ -4,7 +4,7 @@ Actualizado: 29 de noviembre de 2026. El detalle de cada mínimo y su evidencia 
 
 ## Fase actual
 
-**Fase 1 completa salvo bloqueos externos; segunda etapa (D01-D03) hecha.** Tareas:
+**Entrega definitiva (29-11-2026) para Windows.** Fase 1 completa salvo bloqueos externos; segunda etapa (D01-D03) hecha.** Tareas:
 
 1. Backend Django + PostgreSQL y app Electron que abre su ventana, habla con el backend y explica bien los fallos.
 2. **Cuentas con sesión segura e inventario de «Mi legado»** de extremo a extremo (app, API y PostgreSQL), con menú lateral de los cuatro apartados.
@@ -22,16 +22,17 @@ Entorno de las pruebas de hoy: Windows 11 Home 26H2 (compilación 26300.9974), P
 ## Especificación de clase aplicada (29-11-2026, opción A: se mantiene Django)
 
 A partir de los materiales de clase (CLAUDE.md de ejemplo, manual «Tu primer endpoint REST», manual «Login y sesiones», casos de uso y esquema de pantallas). Solo Windows en esta etapa; Linux, más adelante.
-- **Documentación:** `docs/casos-de-uso.md` (36 casos con actor, objetivo y excepciones), `docs/esquema-pantallas.svg` (solo organización; no está en la app), SPEC §13 (convenciones, errores, sesiones, endpoints y reglas de negocio) y CLAUDE.md con el formato de clase.
+- **Documentación:** `docs/casos-de-uso.md` (37 casos con actor, objetivo y excepciones), `docs/esquema-pantallas.svg` (solo organización; no está en la app), SPEC §13 (convenciones, errores, sesiones, endpoints y reglas de negocio) y CLAUDE.md con el formato de clase.
 - **Sesiones según el manual:** pruebas escritas antes (`accounts/tests/test_sessions.py`, 17, protegidas) y después el código: sesiones en servidor (`accounts_session`, solo SHA-256 del token), cookie `session` HttpOnly/SameSite=Lax (Secure y `__Host-` fuera de desarrollo), 7 días deslizantes y 30 de máximo, rotación al entrar, cierre primero en el servidor, mismo mensaje exista o no la cuenta y comprobación de `Origin`. Sustituye a knox. En la app, solo el proceso principal guarda y envía la cookie.
 - **Formato de error único** `{error, code, fields}` con mensajes exactos y nada interno en un 500.
 - **API en capas:** repositorios con el filtro por propietario dentro de la consulta y test de arquitectura que falla si una vista vuelve a consultar directamente.
 - **Campos de auditoría** `created_by`/`updated_by` (además de `created_at`/`updated_at`) en inventario, personas, documentos y paquetes; los rellena el servidor con la sesión.
+- **Verificación del correo** (el flujo del manual que faltaba): en «Mi cuenta», con código de un solo uso de 24 horas enviado al buzón de desarrollo; la versión real no envía correos y lo dice.
 - **Interfaz:** búsqueda general en la barra superior y tarjetas con cifras en Personas y Documentos. El inicio se mantiene como estaba, a petición de la persona responsable.
 - **Harness:** hook al terminar (`revisar-al-terminar.mjs`) con las reglas de autenticación y agente `auditor-seguridad`. Se activa en la siguiente sesión de Claude Code.
-- **Pruebas:** `pytest` 298/298, `pnpm test` 127/127, `test:e2e` 32/32, `pantallas` 9/9, `accesibilidad` 59 pantallas sin incumplimientos, `teclado` 7/7, `entrega` 12/12, `real` 8/8, `bloqueo` 4/4, `arranque` 3/3, `web:test` 20/20 y `check:huellas` 5/5.
-- **Instalador de Windows:** 127.356.201 bytes, SHA-256 `015d7861…f8d48d4f`, instalado en silencio. Los paquetes de Linux no se han rehecho con estos cambios (siguen siendo los del 28-11-2026).
-- **Siguiente acción:** prueba en Lubuntu (M04) y, después, rehacer los paquetes de Linux con estos cambios.
+- **Pruebas (entrega definitiva):** `pytest` 308/308, `pnpm test` 127/127, `test:e2e` 33/33, `pantallas` 9/9, `accesibilidad` 59 pantallas sin incumplimientos, `teclado` 7/7, `entrega` 12/12, `real` 8/8, `bloqueo` 4/4, `arranque` 3/3, `web:test` 20/20 y `check:huellas` 5/5.
+- **Instalador de Windows (entrega definitiva):** 127.356.444 bytes, SHA-256 `b829424b…0e2b6629`, instalado en silencio.
+- **Linux:** aparcado por decisión de la persona responsable (29-11-2026). Los paquetes del 28-11-2026 no incluyen estos cambios y M04 sigue pendiente.
 
 ## Comprobación de contraseñas expuestas (28-11-2026, E11)
 

@@ -180,6 +180,7 @@ REST_FRAMEWORK = {
         "register": env("THROTTLE_REGISTER", "10/hour"),
         "password_reset": env("THROTTLE_PASSWORD_RESET", "10/hour"),
         "password_change": env("THROTTLE_PASSWORD_CHANGE", "10/hour"),
+        "email_verification": env("THROTTLE_EMAIL_VERIFICATION", "20/hour"),
         "recovery": env("THROTTLE_RECOVERY", "10/hour"),
         "unlock": env("THROTTLE_UNLOCK", "20/hour"),
         "alerts_sync": env("THROTTLE_ALERTS_SYNC", "6/hour"),

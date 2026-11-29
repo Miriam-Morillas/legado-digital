@@ -147,13 +147,13 @@ try {
     // Superficie del puente: cada operación nueva debe declararse aquí a propósito (incluida la verificación en dos pasos)
     assert.deepEqual(r.bridge, [
       "acceptInvitation", "activatePolicy", "addGuidanceTask", "appInfo", "approveCase", "authState", "cancelMfa",
-      "cancelMfaRecovery", "changePassword", "checkBackend", "confirmActivity", "confirmPasswordReset", "createInventory",
+      "cancelMfaRecovery", "changePassword", "checkBackend", "confirmActivity", "confirmEmailVerification", "confirmPasswordReset", "createInventory",
       "createPackage", "createPerson", "createPolicy", "decideMfaRecovery", "declineInvitation", "deleteDocument",
       "deleteGuidanceTask", "deleteInventory", "deletePackage", "deletePerson", "downloadDocument", "downloadGuide",
       "downloadReceivedDocument", "downloadReceivedGuide", "exportData", "getAccount", "getContinuity", "getGuidance",
       "getMfa", "getPackage", "getReadiness", "getReceived", "getService", "invitePerson", "listActivity", "listAlerts",
       "listDocuments", "listGuidanceTasks", "listInventory", "listMfaRecoveries", "listPackages", "listPeople",
-      "listPolicies", "listReceived", "listReviewCases", "listTrustedBy", "login", "loginMfa", "logout", "logoutAll",
+      "listPolicies", "listReceived", "listReviewCases", "listTrustedBy", "login", "loginMfa", "logout", "logoutAll", "requestEmailVerification",
       "lookupInvitation", "mfaConfirm", "mfaDisable", "mfaNewBackupCodes", "mfaSetup", "newRecoveryCode", "previewPerson",
       "recoverWithCode", "register", "rejectCase", "requestMfaRecovery", "requestPasswordReset", "revealSecret",
       "revokePerson", "saveTextFile", "setCheckinInterval", "setGuidanceTaskStatus", "simulatePayment", "syncAlerts",
@@ -571,6 +571,24 @@ try {
     await person.filter({ hasText: "Revocada" }).waitFor();
     const events = await (await fetch(`${url}/api/v1/health/`)).json();
     assert.equal(events.status, "ok");
+  });
+
+  await step("«Mi cuenta»: verifica el correo con el código del buzón de desarrollo", async () => {
+    await page.getByRole("button", { name: "Mi cuenta", exact: true }).click();
+    await page.getByRole("heading", { name: "Mi cuenta", level: 1 }).waitFor();
+    assert.equal(await page.getByTestId("email-status").innerText(), "Sin verificar");
+    await page.getByRole("button", { name: "Enviarme un código" }).click();
+    await page.getByRole("button", { name: "Enviar otro código" }).waitFor();
+    const message = readMailboxFor(email, "Para confirmar que este correo es tuyo");
+    const code = message.match(/\b[A-HJ-NP-Z2-9]{5}-[A-HJ-NP-Z2-9]{5}\b/)?.[0];
+    assert.ok(code, "el correo trae el código");
+    await page.getByLabel(/^Código de verificación/).fill("ZZZZZ-ZZZZZ");
+    await page.getByRole("button", { name: "Verificar el correo" }).click();
+    await page.getByText("El código no es válido o ha caducado").waitFor();
+    await page.getByLabel(/^Código de verificación/).fill(code);
+    await page.getByRole("button", { name: "Verificar el correo" }).click();
+    await page.getByTestId("email-status").filter({ hasText: /^Verificado el/ }).waitFor();
+    assert.equal(await page.getByRole("heading", { name: "Verificar el correo" }).count(), 0);
   });
 
   await step("«Mi cuenta»: cambia el nombre, la contraseña y cierra todas las sesiones", async () => {

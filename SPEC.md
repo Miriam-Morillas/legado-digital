@@ -280,7 +280,8 @@ Aplicación del método de las clases de Xarxatec Activa (desarrollo guiado por 
 | CSRF | `SameSite=Lax`; las peticiones que cambian datos con una cabecera `Origin` que no esté en la lista blanca (vacía: la API solo la usa la app) se rechazan con 403; solo JSON (multipart solo en la subida de documentos); ningún GET cambia datos. |
 | CORS | Sin cabeceras CORS: ningún origen web puede leer la API. |
 | MFA | TOTP opcional (ver SECURITY §6 bis); el manual lo deja como ampliación. |
-| Pruebas | `backend/accounts/tests/test_sessions.py` cubre los 14 tests de seguridad del manual. Si fallan, se arregla el código, no la prueba. |
+| Verificación del correo | Como en el manual: código aleatorio (`secrets`), solo su SHA-256 en la base de datos, caducidad de 24 horas y un solo uso; al verificar se rellena `email_verified_at`. Se pide y se confirma **con sesión** (no añade rutas públicas). Cinco fallos anulan el código. En la demo llega al buzón de desarrollo; la versión real no envía correos y lo dice. No bloquea ninguna función. |
+| Pruebas | `backend/accounts/tests/test_sessions.py` cubre los tests de seguridad del manual (17). La verificación del correo está en `test_email_verification.py` (10). Si fallan, se arregla el código, no la prueba. |
 
 ### 13.3 Endpoints
 
@@ -294,7 +295,8 @@ Casos de uso (CU) de `docs/casos-de-uso.md`. «Pública» = sin sesión. Todas d
 | POST | `auth/login/mfa/` | sí | 200 `{user}` + cookie | 3 |
 | POST | `auth/login/mfa/recovery/` | sí | 200 `{available_at, created}` (solo demo) | 10 |
 | POST | `auth/logout/` · `auth/logout-all/` | no | 204 + cookie borrada | 4, 5 |
-| GET, PATCH | `auth/me/` | no | 200 `{user, sessions}` | — |
+| GET, PATCH | `auth/me/` | no | 200 `{user, expiry, sessions, email_verified_at, email_verification_available}` | — |
+| POST | `auth/email/verification/` · `auth/email/verification/confirm/` | no | 202 `{detail}` · 200 `{detail, email_verified_at}`; 409 `already_verified` o `email_unavailable`; 400 `invalid_code` | 37 |
 | POST | `auth/password/` | no | 200 `{detail}` | 6 |
 | POST | `auth/recover/` | sí | 200 `{detail, recovery_code}` | 7 |
 | POST | `auth/password-reset/` · `auth/password-reset/confirm/` | sí | 202 (siempre) · 200 | 7 (demo con correo) |

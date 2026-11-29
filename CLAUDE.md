@@ -8,7 +8,7 @@ Arquitectura cliente-servidor en capas: **Electron + React + TypeScript** (app),
 
 Documentos que enlaza (no duplica):
 - `SPEC.md`: qué se construye. La §13 recoge la API, las sesiones y las reglas de negocio.
-- `docs/casos-de-uso.md`: 36 casos de uso con actor, objetivo y excepciones.
+- `docs/casos-de-uso.md`: 37 casos de uso con actor, objetivo y excepciones.
 - `docs/esquema-pantallas.svg`: esquema de pantallas.
 - `CHECKLIST.md`: mínimos y evidencias.
 - `STATUS.md`: qué hay hecho y la siguiente acción.
@@ -104,7 +104,7 @@ python manage.py seed_demo                  # cuentas ficticias; contraseña en 
 python manage.py create_keys                # llavero de cifrado (una vez); copia de seguridad aparte
 python manage.py run_scheduler              # planificador de comprobaciones y entregas (--loop 60 para repetir)
 python manage.py demo_clock --advance-days 8   # reloj de la demo; solo con la variable DEMO_MODE=true
-pytest                                      # 298 pruebas
+pytest                                      # 308 pruebas
 python manage.py check
 python manage.py backup_create / backup_restore RUTA [--comprobar]   # copia completa y restauración verificada (solo en instalación vacía)
 python manage.py sync_incibe                # avisos de INCIBE desde sus RSS oficiales (o --from-file canal=ruta)
@@ -130,7 +130,7 @@ pnpm run test:e2e:arranque  # la app arranca y para sola el servidor local (Wind
 pnpm run test:e2e:bloqueo   # bloqueo manual, por inactividad (3 s en la prueba) y 5 contraseñas incorrectas
 pnpm run test:e2e:real      # versión real (LEGADO_MODE=real): registro, código de recuperación, invitación por código
 pnpm run test:e2e:accesibilidad   # axe-core en 59 pantallas, fuera de la vista
-pnpm run test:e2e           # 32 comprobaciones en la ventana real, fuera de la vista; base de datos legado_e2e_ventana; en Linux sin pantalla: xvfb-run -a
+pnpm run test:e2e           # 33 comprobaciones en la ventana real, fuera de la vista; base de datos legado_e2e_ventana; en Linux sin pantalla: xvfb-run -a
 pnpm run test:e2e:teclado   # 7: recorridos solo con teclado y accesibilidad básica; base de datos legado_e2e_teclado
 pnpm run test:e2e:entrega   # 12 comprobaciones: D01-D03, avisos, revisión, entrega, nota, reinicio, aseguradora y exportación; base de datos legado_e2e
 pnpm run dist:linux         # AppImage en release/

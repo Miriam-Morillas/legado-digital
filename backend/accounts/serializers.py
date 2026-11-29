@@ -94,3 +94,7 @@ class MfaLoginSerializer(serializers.Serializer):
 class MfaDisableSerializer(serializers.Serializer):
     current_password = serializers.CharField(max_length=128, write_only=True, trim_whitespace=False)
     code = serializers.CharField(max_length=20, trim_whitespace=True)
+
+
+class EmailVerificationConfirmSerializer(serializers.Serializer):
+    code = serializers.CharField(max_length=20, trim_whitespace=True)

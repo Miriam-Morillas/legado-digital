@@ -11,11 +11,12 @@ from rest_framework.views import APIView
 
 from core.models import record
 
-from . import mfa, recovery
+from . import email_verification, mfa, recovery
 from . import sessions as sesiones
 from .models import User
 from .reset import send_reset_email, user_for_code
 from .serializers import (
+    EmailVerificationConfirmSerializer,
     CurrentPasswordSerializer,
     LoginSerializer,
     MfaCodeSerializer,
@@ -221,7 +222,14 @@ class MeView(APIView):
 
     def body(self, request):
         open_sessions = request.user.sessions.filter(expires_at__gt=timezone.now()).count()
-        return {"user": UserSerializer(request.user).data, "expiry": request.auth.expires_at.isoformat(), "sessions": open_sessions}
+        verified = request.user.email_verified_at
+        return {
+            "user": UserSerializer(request.user).data,
+            "expiry": request.auth.expires_at.isoformat(),
+            "sessions": open_sessions,
+            "email_verified_at": verified.isoformat() if verified else None,
+            "email_verification_available": email_verification.available(),
+        }
 
     def get(self, request):
         return Response(self.body(request), headers=NO_STORE)
@@ -571,3 +579,62 @@ class MfaRecoveryDecisionView(APIView):
         action = "mfa.recuperacion_aprobada" if self.approve else "mfa.recuperacion_rechazada"
         record(action, actor=request.user, target=req, owner=req.user)
         return Response({"state": req.state})
+
+
+EMAIL_ERRORS = {
+    "email_unavailable": (
+        status.HTTP_409_CONFLICT,
+        "Esta versión no envía correos, así que no puede verificar tu dirección. Tu cuenta funciona igual.",
+    ),
+    "already_verified": (status.HTTP_409_CONFLICT, "Tu correo ya está verificado."),
+    "invalid_code": (status.HTTP_400_BAD_REQUEST, "El código no es válido o ha caducado. Pide uno nuevo."),
+}
+
+
+def email_error(exc: email_verification.EmailVerificationError) -> Response:
+    code_status, message = EMAIL_ERRORS[exc.code]
+    return Response({"error": message, "code": exc.code}, status=code_status, headers=NO_STORE)
+
+
+class EmailVerificationRequestView(APIView):
+    """Pedir un código para verificar el correo de la propia cuenta (con sesión). El código solo va en el correo."""
+
+    permission_classes = [IsAuthenticated]
+    throttle_classes = [IPScopedThrottle]
+    throttle_scope = "email_verification"
+    http_method_names = ["post", "options"]
+
+    def post(self, request):
+        try:
+            email_verification.request_code(request.user)
+        except email_verification.EmailVerificationError as exc:
+            return email_error(exc)
+        record("correo.verificacion_pedida", actor=request.user)
+        return Response(
+            {"detail": "Te hemos enviado un código. En esta demo el mensaje queda en el buzón de desarrollo del servidor."},
+            status=status.HTTP_202_ACCEPTED,
+            headers=NO_STORE,
+        )
+
+
+class EmailVerificationConfirmView(APIView):
+    """Confirmar el código. Cinco fallos anulan el código y hay que pedir otro."""
+
+    permission_classes = [IsAuthenticated]
+    throttle_classes = [IPScopedThrottle]
+    throttle_scope = "email_verification"
+    http_method_names = ["post", "options"]
+
+    def post(self, request):
+        serializer = EmailVerificationConfirmSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        try:
+            email_verification.confirm_code(request.user, serializer.validated_data["code"])
+        except email_verification.EmailVerificationError as exc:
+            record("correo.verificacion_fallida", actor=request.user)
+            return email_error(exc)
+        record("correo.verificado", actor=request.user)
+        return Response(
+            {"detail": "Correo verificado.", "email_verified_at": request.user.email_verified_at.isoformat()},
+            headers=NO_STORE,
+        )

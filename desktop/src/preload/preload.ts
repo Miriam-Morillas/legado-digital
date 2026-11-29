@@ -36,6 +36,8 @@ contextBridge.exposeInMainWorld(
     updateDisplayName: call("legado:account-name"),
     changePassword: call("legado:account-password"),
     logoutAll: call("legado:logout-all"),
+    requestEmailVerification: call("legado:email-verification-request"),
+    confirmEmailVerification: call("legado:email-verification-confirm"),
     listAlerts: call("legado:alerts-list"),
     syncAlerts: call("legado:alerts-sync"),
     getGuidance: call("legado:guidance-get"),

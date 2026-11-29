@@ -50,11 +50,24 @@ export function AccountView(props: { onUserChanged: (user: User) => void; onSign
                 <dd>{info.user.email}</dd>
               </div>
               <div>
+                <dt>Verificación del correo</dt>
+                <dd data-testid="email-status">
+                  {info.email_verified_at
+                    ? `Verificado el ${formatDateTime(info.email_verified_at)}`
+                    : info.email_verification_available
+                      ? "Sin verificar"
+                      : "Sin verificar (esta versión no envía correos)"}
+                </dd>
+              </div>
+              <div>
                 <dt>Tipo de cuenta</dt>
                 <dd>{ROLE_TEXT[info.user.role]}</dd>
               </div>
             </dl>
           </div>
+          {!info.email_verified_at && info.email_verification_available && (
+            <EmailVerification onVerified={(message) => { setStatus(message); void load(); }} />
+          )}
           <NameForm
             current={info.user.display_name}
             onSaved={(next) => {
@@ -297,5 +310,88 @@ function Sessions(props: { info: AccountInfo; onSignedOut: () => void }) {
         </div>
       )}
     </div>
+  );
+}
+
+/** Verificar el correo (manual de login): se pide un código, llega por correo y se escribe aquí. */
+function EmailVerification(props: { onVerified: (message: string) => void }) {
+  const [sent, setSent] = useState<string | null>(null);
+  const [code, setCode] = useState("");
+  const [error, setError] = useState<ApiError | null>(null);
+  const [busy, setBusy] = useState(false);
+  const input = useRef<HTMLInputElement>(null);
+
+  const send = async () => {
+    setBusy(true);
+    const r = await getBridge().requestEmailVerification();
+    setBusy(false);
+    if (r.ok) {
+      setError(null);
+      setSent(r.data);
+      setCode("");
+      input.current?.focus();
+    } else setError(r.error);
+  };
+
+  const confirm = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!code.trim()) {
+      setError({ kind: "validation", message: "Revisa el formulario.", fields: { code: ["Escribe el código que te ha llegado."] } });
+      return;
+    }
+    setBusy(true);
+    const r = await getBridge().confirmEmailVerification(code);
+    setBusy(false);
+    if (r.ok) {
+      setError(null);
+      props.onVerified(r.data);
+    } else setError(r.error);
+  };
+
+  return (
+    <form className="form card" onSubmit={(e) => void confirm(e)} noValidate aria-labelledby="titulo-verificar-correo" aria-busy={busy}>
+      <h2 id="titulo-verificar-correo">Verificar el correo</h2>
+      <p className="muted">
+        Confirma que este correo es tuyo. Te enviamos un código que caduca en 24 horas y solo sirve una vez. En esta demo el
+        mensaje queda en el buzón de desarrollo del servidor; no sale por internet.
+      </p>
+      {/* Los fallos del campo se ven junto al campo; el resto (código no válido, sin conexión), aquí. */}
+      <ErrorBox error={error && !(error.kind === "validation" && error.fields?.code) ? error : null} />
+      {sent && (
+        <p className="notice notice--ok" role="status">
+          {sent}
+        </p>
+      )}
+      {sent ? (
+        <>
+          <Field label="Código de verificación" help="Diez letras y números, por ejemplo ABCDE-23456." errors={error?.fields?.code}>
+            {(attrs) => (
+              <input
+                ref={input}
+                {...attrs}
+                value={code}
+                onChange={(e) => setCode(e.target.value)}
+                autoComplete="one-time-code"
+                maxLength={20}
+              />
+            )}
+          </Field>
+          <div className="actions">
+            <button type="submit" className="btn" disabled={busy}>
+              Verificar el correo
+            </button>
+            <button type="button" className="btn btn--secondary" onClick={() => void send()} disabled={busy}>
+              Enviar otro código
+            </button>
+          </div>
+        </>
+      ) : (
+        <div className="actions">
+          <button type="button" className="btn" onClick={() => void send()} disabled={busy}>
+            Enviarme un código
+          </button>
+        </div>
+      )}
+    </form>
   );
 }
