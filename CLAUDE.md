@@ -1,8 +1,85 @@
-# Legado Digital: reglas de trabajo
+# CLAUDE.md · Legado Digital
 
-Producto de prueba (demo) con nombre **provisional**. Enlaza, no duplica: `SPEC.md` (qué se construye), `CHECKLIST.md` (mínimos y evidencias), `STATUS.md` (qué hay hecho y la siguiente acción), `SECURITY.md`, `ROADMAP.md` (2.0 y 3.0, no implementar). El prompt completo original está en `docs/Prompt_Claude_Code_Legado_Digital.md`.
+## Descripción general
 
-Al empezar una sesión: lee `STATUS.md`, `CHECKLIST.md` y `SPEC.md`. Al terminar: actualiza `CHECKLIST.md` y `STATUS.md`.
+**Legado Digital** (nombre provisional) es una app de escritorio para organizar la vida digital de una persona: el inventario de cuentas y servicios, las personas de confianza, los documentos y los paquetes con un mensaje para cada una. También gestiona comprobaciones periódicas («Estoy bien») con avisos y una revisión humana antes de cualquier entrega. Es una **demo con datos ficticios** que funciona **solo en local**: la app y su servidor viven en el mismo ordenador.
+
+Arquitectura cliente-servidor en capas: **Electron + React + TypeScript** (app), **Django + DRF** (API REST) y **PostgreSQL** (datos). Una web estática aparte solo presenta y descarga.
+
+Documentos que enlaza (no duplica):
+- `SPEC.md`: qué se construye. La §13 recoge la API, las sesiones y las reglas de negocio.
+- `docs/casos-de-uso.md`: 36 casos de uso con actor, objetivo y excepciones.
+- `docs/esquema-pantallas.svg`: esquema de pantallas.
+- `CHECKLIST.md`: mínimos y evidencias.
+- `STATUS.md`: qué hay hecho y la siguiente acción.
+- `SECURITY.md`.
+- `ROADMAP.md`: 2.0 y 3.0, no implementar.
+- `docs/Prompt_Claude_Code_Legado_Digital.md`: prompt original.
+
+Al empezar una sesión, lee `STATUS.md`, `CHECKLIST.md` y `SPEC.md`. Al terminar, actualiza `CHECKLIST.md` y `STATUS.md`.
+
+## Arquitectura (API en capas, manual «Tu primer endpoint REST»)
+
+| Capa | Dónde | Qué hace |
+| --- | --- | --- |
+| Rutas | `backend/<app>/urls.py` | Verbo + URL. Sin lógica. |
+| Controladores | `backend/<app>/views.py` | Validar → buscar → responder; decide el código de estado. |
+| Repositorios | `backend/<app>/repositories.py` | Único sitio con consultas; **filtra por propietario dentro de la consulta**. |
+| Servicios | `backend/<app>/services.py` | Reglas de negocio que no son solo guardar (continuidad, entregas, MFA). |
+| Errores | `backend/core/errors.py` | Formato único `{error, code, fields}`; nunca detalles internos en un 500. |
+| App | `desktop/src/main` (red, sesión, archivos) y `desktop/src/renderer` (interfaz sin red) | La interfaz habla con el proceso principal por IPC y nunca toca la red ni la sesión. |
+
+## Convenciones
+
+- TypeScript estricto en la app (`strict: true`); prohibido `any` en código nuevo.
+- Nombres del dominio en español en la interfaz y en los textos; el código conserva los nombres ya existentes (por ejemplo `InventoryItem`, `TrustedPerson`).
+- El tiempo del dominio de continuidad se pide a `continuity/clock.py` (reloj inyectable de la demo), nunca a `timezone.now()` directamente.
+- Errores de negocio con excepciones propias o respuestas con código, no con textos sueltos.
+- Pruebas antes del código en lo que toque a seguridad (manual de login, fase 1). Si una prueba de seguridad falla, se arregla el código, no la prueba.
+- No digas que algo está hecho sin haber ejecutado sus pruebas (`/verificar`).
+
+## Base de datos
+
+- PostgreSQL 19 en el puerto 5433 (`POSTGRES_PORT`). Bases: `legado` (demo) y `legado_real` (versión real); las pruebas crean las suyas.
+- Migraciones de Django por app; nunca se modifica una migración ya aplicada en `legado_real`.
+- Tablas principales:
+  - **Cuentas:** `accounts_user` (roles titular, revisor y aseguradora), `accounts_session` (sesiones, solo el hash del token) y la MFA (`mfabackupcode`, `mfarecoveryrequest`).
+  - **Legado:** `inventory_inventoryitem`, `people_trustedperson`, `documents_document` (cifrado en el servidor), `packages_package`.
+  - **Continuidad:** `continuity_*` (plan, casos, avisos, entregas) y `contracts_*` (servicio y pólizas).
+  - **Registro:** `core_auditevent` (historial sin contenido).
+- Campos de auditoría (`created_at`, `updated_at`, `created_by`, `updated_by`) en las tablas del legado. Cada cambio queda además en `core_auditevent`.
+- Las relaciones con la cuenta se borran en cascada solo donde el SPEC lo dice. Un documento en una entrega activa no se puede borrar.
+
+## Entidades clave
+
+- **Titular:** prepara su legado.
+- **Persona de confianza:** invitada con un código; aceptar no da acceso.
+- **Elemento del inventario:** una cuenta o un bien digital con una sola acción prevista.
+- **Documento:** cifrado con AES-256-GCM y el llavero aparte.
+- **Paquete:** mensaje más una selección explícita para un destinatario.
+- **Caso de continuidad:** avisos, revisión humana y entrega de prueba.
+- **Revisora y aseguradora:** ven solo datos mínimos.
+
+## Reglas de negocio (resumen de SPEC §13.4)
+
+- Contraseña de 12 a 128 caracteres. Sesión de 7 días deslizantes, con un máximo de 30. La app se bloquea tras 10 minutos sin uso.
+- Comprobación cada 30 días. Sin respuesta: recordatorio → aviso 1 (+7 días) → aviso 2 (+7) → revisión (+7). La inactividad nunca entrega nada.
+- Entrega de prueba 2 días después de la aprobación de una revisora con evidencia ficticia (mínimo 10 caracteres).
+- MFA: 6 cifras, ±30 s, sin repetir. 5 fallos → bloqueo de 15 minutos que se duplica. 10 códigos de respaldo.
+- Documentos PDF, TXT, JPG o PNG de hasta 20 MB. Una sola acción prevista por elemento. Revisión recomendada cada 180 días.
+
+## Autenticación y sesiones · reglas no negociables (manual «Login y sesiones», SPEC §13.2)
+
+- **Sesiones en servidor** en `accounts_session`. **No JWT.**
+- **Token:** `secrets.token_urlsafe(32)`. En la base de datos solo su SHA-256.
+- **Transporte:** solo en la cookie `session` (HttpOnly, SameSite=Lax, Path=/, Expires; Secure y `__Host-` fuera de desarrollo). Nunca en cuerpos de respuesta, URLs, `localStorage` ni `sessionStorage`. En la app, solo el proceso principal la guarda y la envía.
+- **Login:** mismo mensaje y mismo tiempo exista o no la cuenta, y sesión nueva siempre (rotación).
+- **Logout:** primero se borra la sesión en el servidor y después la cookie.
+- **Cambio o recuperación de contraseña:** se cierran las sesiones.
+- **Respuestas con usuario:** solo `publicUser` (`id`, `email`, `display_name`, `role`).
+- **Rutas públicas:** toda la API exige sesión salvo `PUBLIC_ROUTES` (SPEC §13.2). Añadir una ruta pública exige pedirlo antes.
+- **Prohibido:** guardar contraseñas en claro o cifradas, usar SHA o MD5 para contraseñas, `random` para secretos y registrar contraseñas, tokens o códigos.
+- **Pruebas de seguridad:** no se modifican ni se borran las de `backend/accounts/tests/test_sessions.py` sin permiso explícito.
 
 ## Comandos que funcionan hoy
 

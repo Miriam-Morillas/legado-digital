@@ -52,7 +52,7 @@ Todos los datos son ficticios. No se envían mensajes reales ni se contratan ser
 | D-07 | Estética cálida (crema, terracota) con azul eléctrico, tranquila y profesional. Paleta en `config/brand.json`. | [C] |
 | D-08 | Primero los mínimos M01-M22 verificados; después D01-D03; después una pasada de calidad. | [C] |
 | D-09 | Backend común accesible por URL configurable. En desarrollo, local. La web no sustituye el backend. | [C] |
-| T-01 | **Autenticación de Electron (implementada el 22-11-2026):** un token opaco de `django-rest-knox` 5.1.1 por sesión, guardado solo como hash en PostgreSQL. Caduca tras 2 h sin uso (se renueva al usarse), nunca dura más de 7 días (comprobación propia en `accounts/auth.py`, porque knox no lo cortaba), máximo 10 sesiones por cuenta y se revoca al cerrar sesión o al restablecer la contraseña. Vive en el proceso principal de Electron, cifrado con `safeStorage` (DPAPI en Windows, llavero en Linux; sin almacén seguro solo en memoria y con aviso); el renderer nunca lo lee. Se descartan JWT sin lista de revocación y un protocolo propio de refresco. No hay panel de administración ni cookies de sesión. | [T] |
+| T-01 | **Sustituida el 29-11-2026 por §13.2 (sesiones en servidor con cookie HttpOnly, manual de clase).** Antes: **autenticación de Electron (implementada el 22-11-2026):** un token opaco de `django-rest-knox` 5.1.1 por sesión, guardado solo como hash en PostgreSQL. Caduca tras 2 h sin uso (se renueva al usarse), nunca dura más de 7 días (comprobación propia en `accounts/auth.py`, porque knox no lo cortaba), máximo 10 sesiones por cuenta y se revoca al cerrar sesión o al restablecer la contraseña. Vive en el proceso principal de Electron, cifrado con `safeStorage` (DPAPI en Windows, llavero en Linux; sin almacén seguro solo en memoria y con aviso); el renderer nunca lo lee. Se descartan JWT sin lista de revocación y un protocolo propio de refresco. No hay panel de administración ni cookies de sesión. | [T] |
 | T-02 | **Cifrado:** AES-256-GCM con la biblioteca `cryptography`, clave por objeto derivada con HKDF a partir de una clave maestra con identificador, nonce aleatorio de 96 bits y formato versionado. Datos asociados autenticados: tipo de objeto, id y propietario, para que un cifrado no se pueda trasladar a otro registro. Detalle en `SECURITY.md`. | [T] |
 | T-03 | **Planificador:** comando de gestión de Django en un proceso propio (servicio del Compose) con intervalos configurables, bloqueo de filas (`SELECT … FOR UPDATE SKIP LOCKED`) y restricciones únicas para que repetirlo no duplique avisos, revisiones ni entregas. Sin Celery ni Redis en el MVP. | [T] |
 | T-04 | **Reloj de demostración (implementado el 23-11-2026 en `continuity/clock.py`; comandos `demo_clock` y `run_scheduler`):** una abstracción `Clock` con desplazamiento guardado en base de datos. Solo se puede modificar con `DEMO_MODE=true`, desde un comando de gestión o un endpoint restringido a personal técnico; `check --deploy` debe fallar si `DEMO_MODE` está activo en el perfil de publicación. | [T] |
@@ -217,6 +217,148 @@ La app y su servidor funcionan **en el mismo ordenador**, sin un servicio en int
 - Todas las cuentas (titular, personas de confianza y, en la demo, revisora) usan la app en ese mismo equipo: cada una con su correo y su contraseña.
 - Consecuencias que se dicen con claridad (SECURITY §5 bis): el planificador solo avanza con el equipo encendido; el llavero está en el mismo equipo que los documentos (se recomienda el cifrado del disco); las copias de seguridad son responsabilidad de la persona usuaria.
 - Un servidor accesible desde fuera (para que familiares en otras casas reciban sus paquetes) sería **otra fase**, con requisitos propios: HTTPS, correo saliente real, revisoras con MFA, copias y supervisión. No forma parte de esta versión.
+
+## 13. Especificación de clase: API REST, sesiones y reglas de negocio (29-11-2026)
+
+Aplicación del método de las clases de Xarxatec Activa (desarrollo guiado por especificaciones): casos de uso en `docs/casos-de-uso.md`, esquema de pantallas en `docs/esquema-pantallas.svg`, manual «Tu primer endpoint REST» y manual «Login y sesiones». Se mantiene la pila de la regla 2 (Django + DRF, no Express): cada idea del manual se traduce a su equivalente en Django. Ninguna decisión queda abierta.
+
+### 13.1 Convenciones REST
+
+| Manual (Express) | En Legado Digital (Django) |
+| --- | --- |
+| `routes/` | `urls.py` de cada app: verbo + URL, sin lógica. |
+| `controllers/` | `views.py`: lee la petición, valida, decide el código y responde. |
+| `repositories/` | `repositories.py`: el único sitio con consultas; **siempre filtra por propietario dentro de la consulta**. Recibe valores, devuelve objetos. |
+| Lógica de negocio | `services.py` cuando hay reglas que no son solo guardar (entregas, MFA, continuidad). |
+| `db.js` + `.env` | `config/settings.py` lee el entorno; `.env` está en `.gitignore`. |
+| Manejador de errores global | `core/errors.py` (`custom_exception_handler`): un único formato de error y nunca detalles internos en un 500. |
+
+- Patrón de cada endpoint: **validar → buscar → responder**. Un id que no es entero positivo no llega a la base de datos (lo rechaza la URL o el serializador: 400/404).
+- Recursos en plural (`/api/v1/inventory/`, `/api/v1/people/<id>/`); prefijo de versión `/api/v1/`.
+- GET nunca cambia datos. POST crea o ejecuta una acción, PATCH modifica, DELETE borra.
+- Filtros por query string (`?category=correo&action=conservar`); los nombres de campo por los que se ordena salen de una lista blanca.
+- SQL siempre parametrizado (el ORM de Django lo garantiza; prohibido `raw()` con texto del usuario).
+
+**Códigos de estado y formato de error** (todas las respuestas de error son JSON con la misma forma):
+
+```json
+{ "error": "Texto para la persona", "code": "identificador_opcional", "fields": { "campo": ["mensaje"] } }
+```
+
+| Código | Cuándo | `error` (texto exacto) |
+| --- | --- | --- |
+| 200 / 201 / 204 | Bien / creado / sin contenido | — |
+| 400 | Datos no válidos (con `fields`) | «Revisa los campos marcados.» |
+| 401 | Sin sesión o sesión caducada | «Inicia sesión para continuar.» |
+| 401 | Login fallido (mismo texto exista o no la cuenta) | «Correo o contraseña incorrectos.» |
+| 403 | Sesión válida, pero el rol no puede | «No tienes permiso para esta acción.» |
+| 404 | No existe **o es de otra cuenta** (no se confirma que exista) | «No encontrado.» |
+| 409 | El estado no lo permite (ya activada, ya resuelta…) | Mensaje concreto. |
+| 429 | Demasiados intentos | «Demasiados intentos seguidos. Espera un poco y vuelve a probar.» |
+| 500 | Error interno | «Error interno del servidor.» (el detalle solo en el registro, sin datos sensibles) |
+
+### 13.2 Login y sesiones (manual «Login y sesiones», sustituye a T-01)
+
+| Decisión | Valor |
+| --- | --- |
+| Tipo | **Sesiones en servidor** en la tabla `accounts_session`. No JWT. |
+| Token | 32 bytes de `secrets.token_urlsafe` (generador criptográfico). Opaco. |
+| Almacenamiento | En la base de datos solo `id = SHA-256(token)`; nunca el token. |
+| Transporte | **Cookie `session`**: `HttpOnly`, `SameSite=Lax`, `Path=/`, `Expires` igual a la caducidad, sin `Domain`; `Secure` y prefijo `__Host-` fuera de desarrollo. El token nunca va en el cuerpo de una respuesta, ni en la URL, ni en `localStorage`. |
+| App de escritorio | La cookie la recibe y la envía **el proceso principal de Electron**, que la guarda cifrada con `safeStorage`. La interfaz (renderer) no la ve nunca: es el equivalente a `HttpOnly` en un navegador. |
+| Caducidad | Deslizante de **7 días**: si quedan menos de 3,5 días, se renueva. Absoluta de **30 días** desde el login. Es una app sensible (el manual propone 30 días deslizantes para apps normales). Además, la app se bloquea tras 10 minutos sin uso. |
+| Login | Mismo mensaje y mismo tiempo si el correo no existe o la contraseña falla (Django calcula el hash aunque no exista la cuenta). **Rotación**: una cookie anterior se invalida y se crea una sesión nueva. |
+| Logout | Primero se borra la sesión en el servidor y después la cookie (`Expires` en el pasado). |
+| Cambio o recuperación de contraseña | Se cierran todas las sesiones (en el cambio, todas menos la actual). |
+| Contraseñas | Argon2id (`argon2-cffi`, parámetros de Django). De 12 a 128 caracteres, sin reglas de composición; se rechazan las demasiado comunes y las parecidas al nombre o al correo. Se puede pegar. |
+| Datos del usuario en respuestas | Solo `publicUser`: `{ id, email, display_name, role }`. Nunca el hash ni otros campos. |
+| Denegar por defecto | Toda la API exige sesión salvo `PUBLIC_ROUTES`: health, register, login, login/mfa, login/mfa/recovery, recover, password-reset y password-reset/confirm. Añadir una ruta pública exige decidirlo aquí antes. |
+| Autorización | Por objeto, con el filtro por propietario dentro de la consulta (repositorio). Un recurso ajeno da **404**. |
+| Límites de intentos | Login: 20/min por IP y 5/min por correo. Segundo paso MFA: 20/min por IP, 5/min por cuenta y bloqueo creciente en base de datos. Registro, recuperación y restablecimiento: 10/h por IP. |
+| CSRF | `SameSite=Lax`; las peticiones que cambian datos con una cabecera `Origin` que no esté en la lista blanca (vacía: la API solo la usa la app) se rechazan con 403; solo JSON (multipart solo en la subida de documentos); ningún GET cambia datos. |
+| CORS | Sin cabeceras CORS: ningún origen web puede leer la API. |
+| MFA | TOTP opcional (ver SECURITY §6 bis); el manual lo deja como ampliación. |
+| Pruebas | `backend/accounts/tests/test_sessions.py` cubre los 14 tests de seguridad del manual. Si fallan, se arregla el código, no la prueba. |
+
+### 13.3 Endpoints
+
+Casos de uso (CU) de `docs/casos-de-uso.md`. «Pública» = sin sesión. Todas devuelven JSON salvo las descargas.
+
+| Método | Ruta (`/api/v1/…`) | Pública | Respuesta | CU |
+| --- | --- | --- | --- | --- |
+| GET | `health/` | sí | 200 `{status, mode}` | — |
+| POST | `auth/register/` | sí | 201 `{user, recovery_code}` + cookie | 1 |
+| POST | `auth/login/` | sí | 200 `{user}` + cookie, o 200 `{mfa_required, challenge}` | 2 |
+| POST | `auth/login/mfa/` | sí | 200 `{user}` + cookie | 3 |
+| POST | `auth/login/mfa/recovery/` | sí | 200 `{available_at, created}` (solo demo) | 10 |
+| POST | `auth/logout/` · `auth/logout-all/` | no | 204 + cookie borrada | 4, 5 |
+| GET, PATCH | `auth/me/` | no | 200 `{user, sessions}` | — |
+| POST | `auth/password/` | no | 200 `{detail}` | 6 |
+| POST | `auth/recover/` | sí | 200 `{detail, recovery_code}` | 7 |
+| POST | `auth/password-reset/` · `auth/password-reset/confirm/` | sí | 202 (siempre) · 200 | 7 (demo con correo) |
+| POST | `auth/verify-password/` · `auth/recovery-code/` | no | 204 · 200 | bloqueo, — |
+| GET | `auth/mfa/` | no | 200 `{enabled, enabled_at, backup_codes_left, recovery_available, recovery_request}` | 8 |
+| POST | `auth/mfa/setup/` · `auth/mfa/confirm/` | no | 200 `{secret, otpauth_uri, qr}` · 200 `{backup_codes, sessions_closed}` | 8 |
+| POST | `auth/mfa/disable/` · `auth/mfa/backup-codes/` | no | 204 · 200 `{backup_codes}` | 9 |
+| POST | `auth/mfa/recovery/cancel/` | no | 204 | 10 |
+| GET | `auth/mfa/recovery/requests/` | no (revisora) | 200 `[...]` | 11 |
+| POST | `auth/mfa/recovery/requests/<id>/approve/` · `…/reject/` | no (revisora) | 200 `{state}` | 11 |
+| GET, POST | `inventory/` | no | 200 `[...]` · 201 | 13, 14 |
+| GET, PATCH, DELETE | `inventory/<id>/` | no | 200 · 200 · 204 | 15 |
+| GET, POST | `people/` | no | 200 · 201 | 19 |
+| GET, PATCH, DELETE | `people/<id>/` | no | 200 · 200 · 204 | 22 |
+| POST | `people/<id>/invite/` · `people/<id>/revoke/` | no | 200 `{invitation_code}` · 200 | 20, 22 |
+| GET | `people/<id>/preview/` | no | 200 (ensayo) | 17 |
+| POST | `invitations/lookup/` · `invitations/accept/` · `invitations/decline/` | no | 200 | 21 |
+| GET | `invitations/trusted-by/` | no | 200 | 21 |
+| GET, POST | `documents/` | no | 200 · 201 (multipart) | 23 |
+| GET, PATCH, DELETE | `documents/<id>/` | no | 200 · 200 · 204 | 24 |
+| GET | `documents/<id>/download/` | no | 200 binario | 24 |
+| GET, POST | `packages/` | no | 200 · 201 | 16 |
+| GET, PATCH, DELETE | `packages/<id>/` | no | 200 · 200 · 204 | 16 |
+| GET | `readiness/` · `guide/` | no | 200 | 18, D03 |
+| GET, PATCH | `continuity/` | no | 200 | 25, 30 |
+| POST | `continuity/confirm/` | no | 200 | 25 |
+| GET | `review/cases/` | no (revisora) | 200 | 27 |
+| POST | `review/cases/<id>/take/` · `…/approve/` · `…/reject/` | no (revisora) | 200 | 27 |
+| GET | `received/` · `received/<id>/` | no | 200 | 29 |
+| POST | `received/<id>/unlock/` · `received/<id>/secret/reveal/` | no | 200 | 29 |
+| GET | `received/<id>/documents/<doc>/download/` · `received/<id>/guide/` | no | 200 | 29, D03 |
+| GET | `activity/events/` | no | 200 (100 últimos) | 30 |
+| GET | `service/` | no | 200 | 31 |
+| POST | `service/simulate-payment/` · `service/activate-policy/` | no | 200 | 31 |
+| GET, POST | `insurer/policies/` | no (aseguradora) | 200 · 201 | 32 |
+| GET | `export/` | no | 200 ZIP | 33 |
+| GET | `guidance/` · `guidance/tasks/` | no | 200 | 34 |
+| POST, PATCH, DELETE | `guidance/tasks/` · `guidance/tasks/<id>/` | no | 201 · 200 · 204 | 34 |
+| GET | `alerts/` | no | 200 | 35 |
+| POST | `alerts/sync/` | no | 200 | 35 |
+
+### 13.4 Reglas de negocio (fuente de verdad para validaciones)
+
+**Cuenta y acceso**
+- Contraseña: de 12 a 128 caracteres; sin reglas de composición.
+- Registro con un correo existente: «Ya hay una cuenta con este correo. Prueba a iniciar sesión.» (decisión consciente: es una app local con pocas cuentas).
+- Sesión: 7 días deslizantes y 30 días como máximo; máximo 10 sesiones por cuenta (la más antigua se cierra).
+- Bloqueo de la app: 10 minutos sin uso, al bloquear Windows o tras 5 contraseñas incorrectas en el desbloqueo.
+- MFA: código TOTP de 6 cifras, ±30 s, sin repetir; 10 códigos de respaldo; 5 fallos seguidos → bloqueo de 15 min que se duplica en cada bloqueo (máximo 24 h).
+- Recuperación asistida (demo): espera de 7 días (mínimo 1), una solicitud por cuenta cada 24 h.
+
+**Legado**
+- Cada elemento del inventario tiene una sola acción prevista: conservar, solicitar cierre, mantener sin compartir o sin decidir.
+- Revisión recomendada de las instrucciones: cada 180 días.
+- Documentos: PDF, TXT, JPG o PNG; el contenido debe coincidir con la extensión; 20 MB como máximo (`DOCUMENT_MAX_MB`).
+- Un paquete solo puede ir a una persona marcada con «Puede recibir paquetes»; un documento en una entrega activa no se puede borrar.
+
+**Continuidad y entrega**
+- Comprobación periódica: cada 30 días (configurable por la persona).
+- Sin confirmación: recordatorio; a los 7 días, aviso 1; a los 7 días, aviso 2; a los 7 días, caso de revisión. La inactividad **nunca** entrega nada.
+- Una revisora aprueba con evidencia ficticia de al menos 10 caracteres; nadie revisa un caso del que es titular o destinataria.
+- Entrega de prueba: 2 días después de la aprobación, salvo que la persona confirme antes.
+- Nota de un solo uso: se abre una vez y se borra a las 24 h.
+
+**Conservación**
+- Historial visible: los 100 movimientos más recientes; la exportación lleva el historial completo.
 
 ## 12. Fuera de alcance
 

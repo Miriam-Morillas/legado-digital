@@ -1,0 +1,119 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1240 820" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="13">
+  <title>Legado Digital · Esquema de pantallas</title>
+  <defs>
+    <marker id="f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0 10 5 0 10z" fill="#222"/></marker>
+    <style>
+      .caja{fill:#fff;stroke:#222;stroke-width:1.5}
+      .nav{fill:#b6f0c0;stroke:#222;stroke-width:1.2}
+      .bus{fill:#1e1e1e}
+      .cont{fill:#a8d8f8;stroke:#222;stroke-width:1}
+      .acc{fill:#e03131;stroke:#222;stroke-width:1}
+      .tit{fill:#f08c00;stroke:#222;stroke-width:1}
+      .rol{fill:none;stroke:#9c36b5;stroke-width:3}
+      .t{fill:#222}.b{fill:#fff;font-weight:600;font-size:12px}.h{font-size:15px;font-weight:700}.p{font-size:12px;fill:#444}
+      .flecha{stroke:#222;stroke-width:1.5;fill:none;marker-end:url(#f)}
+    </style>
+  </defs>
+  <text x="24" y="34" class="t" font-size="22" font-weight="700">Legado Digital · Esquema de pantallas</text>
+  <text x="24" y="56" class="p">App de escritorio (Electron). Todo en local: el servidor escucha solo en 127.0.0.1. Casos de uso: docs/casos-de-uso.md</text>
+
+  <!-- 1. Bienvenida -->
+  <text x="24" y="92" class="t h">1. Bienvenida y acceso</text>
+  <rect x="24" y="102" width="300" height="300" class="caja"/>
+  <rect x="24" y="102" width="300" height="30" class="nav"/><text x="34" y="122" class="t">LEGADO DIGITAL · conexión</text>
+  <rect x="36" y="144" width="130" height="240" class="cont"/>
+  <text x="44" y="166" class="t" font-weight="600">Tranquilidad para ti</text><text x="44" y="182" class="t" font-weight="600">y quienes te importan</text>
+  <text x="44" y="210" class="p">3 temas (clic/teclado)</text>
+  <rect x="44" y="220" width="114" height="22" class="cont" stroke-dasharray="3 2"/><text x="50" y="235" class="p">Organiza lo importante</text>
+  <rect x="44" y="248" width="114" height="22" class="cont" stroke-dasharray="3 2"/><text x="50" y="263" class="p">Elige a tus personas</text>
+  <rect x="44" y="276" width="114" height="22" class="cont" stroke-dasharray="3 2"/><text x="50" y="291" class="p">Deja tus instrucciones</text>
+  <text x="180" y="166" class="t" font-weight="600">Iniciar sesión</text>
+  <rect x="180" y="176" width="134" height="20" fill="#eee" stroke="#222"/><text x="186" y="190" class="p">Ya tengo · Primera vez</text>
+  <rect x="180" y="206" width="134" height="22" class="bus"/><text x="186" y="221" fill="#fff" font-size="12">Correo</text>
+  <rect x="180" y="236" width="134" height="22" class="bus"/><text x="186" y="251" fill="#fff" font-size="12">Contraseña · Mostrar</text>
+  <rect x="180" y="270" width="70" height="24" class="acc"/><text x="194" y="286" class="b">Entrar</text>
+  <text x="180" y="314" class="p">He olvidado mi contraseña</text>
+  <text x="180" y="330" class="p">Revisar una contraseña</text>
+
+  <!-- 1b. Segundo paso -->
+  <rect x="24" y="430" width="300" height="130" class="caja"/>
+  <rect x="24" y="430" width="300" height="30" class="nav"/><text x="34" y="450" class="t">Verificación en dos pasos</text>
+  <rect x="36" y="472" width="276" height="22" class="bus"/><text x="42" y="487" fill="#fff" font-size="12">Código de la app o de respaldo</text>
+  <rect x="36" y="504" width="120" height="24" class="acc"/><text x="46" y="520" class="b">Verificar y entrar</text>
+  <text x="166" y="520" class="p">He perdido el móvil…</text>
+  <text x="36" y="548" class="p">Recuperación asistida: solo en la demo</text>
+
+  <!-- 2. Mi legado -->
+  <text x="370" y="92" class="t h">2. Mi legado (titular)</text>
+  <rect x="370" y="102" width="460" height="300" class="caja"/>
+  <rect x="370" y="102" width="460" height="30" class="nav"/><text x="380" y="122" class="t">LEGADO DIGITAL · Mi legado</text>
+  <rect x="370" y="132" width="110" height="270" fill="#1f3b2d" stroke="#222"/>
+  <text x="380" y="154" fill="#fff" font-size="12">Mi legado</text><text x="380" y="174" fill="#fff" font-size="12">Personas de confianza</text>
+  <text x="380" y="194" fill="#fff" font-size="12">Documentos</text><text x="380" y="214" fill="#fff" font-size="12">Actividad</text>
+  <text x="380" y="244" fill="#cde" font-size="11">Lo que recibes</text><text x="380" y="264" fill="#cde" font-size="11">Orientación · Avisos</text>
+  <text x="380" y="284" fill="#cde" font-size="11">Mi cuenta · Ayuda</text>
+  <rect x="380" y="352" width="90" height="22" class="acc"/><text x="386" y="367" class="b">Bloquear ahora</text>
+  <rect x="490" y="142" width="330" height="60" class="cont"/><text x="500" y="164" class="t" font-weight="600">Hola, Ana · 4 de 6 pasos</text>
+  <rect x="690" y="168" width="120" height="24" class="acc"/><text x="700" y="184" class="b">Continuar mi plan</text>
+  <rect x="490" y="210" width="210" height="182" class="cont"/><text x="500" y="230" class="t" font-weight="600">Tu recorrido (6 pasos)</text>
+  <text x="500" y="252" class="p">○ Inventario · ○ Personas · ○ Documentos</text><text x="500" y="272" class="p">○ Paquetes · ○ Estoy bien · ○ Preparación</text>
+  <rect x="710" y="210" width="110" height="182" class="cont"/><text x="718" y="230" class="t" font-weight="600">Resumen</text>
+  <text x="718" y="252" class="p">Cuentas 4</text><text x="718" y="270" class="p">Personas 2</text><text x="718" y="288" class="p">Documentos 0</text><text x="718" y="306" class="p">Paquetes 2</text>
+  <rect x="500" y="330" width="110" height="24" class="tit"/><text x="508" y="346" class="b">+ Añadir elemento</text>
+  <rect x="500" y="362" width="110" height="24" class="tit"/><text x="508" y="378" class="b">Preparar paquete</text>
+
+  <!-- 3. Personas / Documentos / Actividad -->
+  <text x="370" y="440" class="t h">3. Apartados del titular</text>
+  <rect x="370" y="450" width="148" height="120" class="caja"/><rect x="370" y="450" width="148" height="26" class="nav"/><text x="378" y="468" class="t">Personas</text>
+  <rect x="378" y="484" width="132" height="24" class="tit"/><text x="384" y="500" class="b">+ Añadir persona</text>
+  <text x="378" y="526" class="p">Invitar (código) · Ver lo</text><text x="378" y="542" class="p">que recibiría · Revocar</text>
+  <rect x="526" y="450" width="148" height="120" class="caja"/><rect x="526" y="450" width="148" height="26" class="nav"/><text x="534" y="468" class="t">Documentos</text>
+  <rect x="534" y="484" width="132" height="24" class="tit"/><text x="540" y="500" class="b">Subir documento</text>
+  <text x="534" y="526" class="p">Cifrados en el servidor</text><text x="534" y="542" class="p">Descargar · Eliminar</text>
+  <rect x="682" y="450" width="148" height="120" class="caja"/><rect x="682" y="450" width="148" height="26" class="nav"/><text x="690" y="468" class="t">Actividad</text>
+  <rect x="690" y="484" width="132" height="24" class="tit"/><text x="696" y="500" class="b">Estoy bien</text>
+  <text x="690" y="526" class="p">Avisos · revisión ·</text><text x="690" y="542" class="p">historial (100 últimos)</text>
+
+  <!-- 4. Revisora / Aseguradora -->
+  <text x="880" y="92" class="t h">4. Otras cuentas</text>
+  <rect x="880" y="102" width="330" height="170" class="caja"/><rect x="880" y="102" width="330" height="30" class="nav"/><text x="890" y="122" class="t">Casos de revisión (revisora)</text>
+  <rect x="880" y="102" width="330" height="170" class="rol"/>
+  <rect x="892" y="142" width="306" height="50" class="cont"/><text x="900" y="162" class="t">Caso de Ana · Revisión pendiente</text><text x="900" y="180" class="p">Solo datos mínimos: nunca inventario ni mensajes</text>
+  <rect x="892" y="200" width="150" height="24" class="acc"/><text x="900" y="216" class="b">Aprobar (simulación)</text>
+  <text x="892" y="248" class="p">+ Recuperaciones de la verificación (demo)</text>
+  <rect x="880" y="290" width="330" height="112" class="caja"/><rect x="880" y="290" width="330" height="30" class="nav"/><text x="890" y="310" class="t">Servicios (aseguradora)</text>
+  <rect x="880" y="290" width="330" height="112" class="rol"/>
+  <rect x="892" y="330" width="306" height="40" class="cont"/><text x="900" y="354" class="t">POL-0001 · Activo (solo referencia y estado)</text>
+  <text x="892" y="390" class="p">Nunca ve contenido privado de ningún legado</text>
+
+  <!-- 5. Destinatario -->
+  <rect x="880" y="430" width="330" height="140" class="caja"/><rect x="880" y="430" width="330" height="30" class="nav"/><text x="890" y="450" class="t">Paquetes recibidos (destinatario)</text>
+  <rect x="892" y="470" width="306" height="22" class="bus"/><text x="898" y="485" fill="#fff" font-size="12">Código de entrega</text>
+  <rect x="892" y="500" width="110" height="24" class="acc"/><text x="902" y="516" class="b">Abrir paquete</text>
+  <text x="892" y="550" class="p">Solo tras una entrega aprobada por una revisora</text>
+
+  <!-- Acceso restringido -->
+  <rect x="370" y="610" width="300" height="70" fill="#ffe3e3" stroke="#e03131" stroke-width="1.5"/>
+  <text x="384" y="636" fill="#c92a2a" font-weight="700">Sin permiso (403) / No encontrado (404)</text>
+  <text x="384" y="656" class="p">El servidor decide: ocultar un botón no protege datos</text>
+
+  <!-- Flechas -->
+  <path d="M324 280 C345 280 345 250 370 250" class="flecha"/><text x="328" y="246" class="p">titular</text>
+  <path d="M174 402 L174 430" class="flecha"/><text x="180" y="420" class="p">con MFA</text>
+  <path d="M324 495 C350 495 350 300 370 300" class="flecha"/>
+  <path d="M600 402 L600 450" class="flecha"/>
+  <path d="M324 160 C600 70 840 70 880 150" class="flecha"/><text x="600" y="78" class="p">rol revisor / aseguradora</text>
+  <path d="M520 680 C700 760 1100 720 1045 570" class="flecha" stroke-dasharray="4 3"/><text x="760" y="752" class="p">persona de confianza con entrega aprobada</text>
+  <path d="M760 570 C760 600 700 640 670 645" class="flecha" stroke-dasharray="4 3"/><text x="700" y="600" class="p">recurso ajeno</text>
+
+  <!-- Leyenda -->
+  <rect x="24" y="610" width="300" height="190" fill="#fff" stroke="#888"/>
+  <text x="36" y="634" class="t h">Leyenda</text>
+  <rect x="36" y="646" width="22" height="14" class="nav"/><text x="66" y="658" class="t">Barra de navegación</text>
+  <rect x="36" y="668" width="22" height="14" class="bus"/><text x="66" y="680" class="t">Campo de entrada</text>
+  <rect x="36" y="690" width="22" height="14" class="cont"/><text x="66" y="702" class="t">Contenido y resúmenes</text>
+  <rect x="36" y="712" width="22" height="14" class="acc"/><text x="66" y="724" class="t">Acciones generales</text>
+  <rect x="36" y="734" width="22" height="14" class="tit"/><text x="66" y="746" class="t">Acciones solo de titular</text>
+  <rect x="36" y="756" width="22" height="14" class="rol"/><text x="66" y="768" class="t">Borde: rol revisor o aseguradora</text>
+  <text x="36" y="790" class="p">Menú oscuro: gestión (como el ejemplo de clase)</text>
+</svg>
