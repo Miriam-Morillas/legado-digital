@@ -2,9 +2,23 @@
 
 Actualizado: 29 de noviembre de 2026. El detalle de cada mínimo y su evidencia está en `CHECKLIST.md`.
 
+## Resumen de la entrega (29-11-2026)
+
+| | |
+| --- | --- |
+| **Qué es** | App de escritorio para Windows que organiza el legado digital: inventario con una acción por cuenta, personas de confianza, documentos cifrados en el servidor, paquetes por persona y comprobaciones «Estoy bien» con revisión humana antes de cualquier entrega (de prueba). Demo con datos ficticios y versión real, solo en local. |
+| **Pila** | Electron + React + TypeScript · Django + DRF en capas (rutas, controladores, repositorios, servicios, errores) · PostgreSQL. |
+| **Metodología de clase** | 37 casos de uso, esquema de pantallas, SPEC §13 (API, errores, sesiones, endpoints, reglas), CLAUDE.md con su formato y harness (hooks, revisor y auditor de seguridad). |
+| **Login** | Según el manual: sesiones en servidor con cookie HttpOnly, pruebas escritas antes del código, verificación del correo y MFA (TOTP) opcional. |
+| **Pruebas** | `pytest` 333/333 · `pnpm test` 127/127 · `test:e2e` 33/33 · pantallas 9/9 · accesibilidad 59 pantallas sin incumplimientos · teclado 7/7 · real 8/8 · entrega 12/12 · bloqueo 4/4 · arranque 3/3 · web 20/20. |
+| **Instalador** | `desktop/release/legado-digital-0.1.0-win-x64.exe` (sin firmar); su SHA-256 está en `docs/notas-version-0.1.0.md`. |
+| **Fuera de esta entrega** | Linux (M04), firma de código, publicación en internet y un servidor accesible desde fuera (sin él, la entrega real a otras personas no es posible: ver SPEC §11 quinquies). |
+
+El resto de este documento es el historial detallado de cada etapa.
+
 ## Fase actual
 
-**Entrega definitiva (29-11-2026) para Windows.** Fase 1 completa salvo bloqueos externos; segunda etapa (D01-D03) hecha.** Tareas:
+**Entrega definitiva (29-11-2026) para Windows.** Fase 1 completa; segunda etapa (D01-D03) hecha. Tareas:
 
 1. Backend Django + PostgreSQL y app Electron que abre su ventana, habla con el backend y explica bien los fallos.
 2. **Cuentas con sesión segura e inventario de «Mi legado»** de extremo a extremo (app, API y PostgreSQL), con menú lateral de los cuatro apartados.
@@ -31,7 +45,7 @@ A partir de los materiales de clase (CLAUDE.md de ejemplo, manual «Tu primer en
 - **Interfaz:** búsqueda general en la barra superior y tarjetas con cifras en Personas y Documentos. El inicio se mantiene como estaba, a petición de la persona responsable.
 - **Harness:** hook al terminar (`revisar-al-terminar.mjs`) con las reglas de autenticación y agente `auditor-seguridad`. Se activa en la siguiente sesión de Claude Code.
 - **Pruebas (entrega definitiva):** `pytest` 332/332, `pnpm test` 127/127, `test:e2e` 33/33, `pantallas` 9/9, `accesibilidad` 59 pantallas sin incumplimientos, `teclado` 7/7, `entrega` 12/12, `real` 8/8, `bloqueo` 4/4, `arranque` 3/3, `web:test` 20/20 y `check:huellas` 5/5.
-- **Instalador de Windows (entrega definitiva):** 127.356.562 bytes, SHA-256 `35810cc8…6961e8f9`, instalado en silencio. Pie de la versión real sin la frase de simulaciones (decisión de la persona responsable); lo simulado se rotula en «Servicio» y en la revisión.
+- **Instalador de Windows (entrega definitiva):** 127.356.265 bytes, SHA-256 `a03fb180…868d2c537c`, instalado en silencio. Pie de la versión real sin la frase de simulaciones (decisión de la persona responsable); lo simulado se rotula en «Servicio» y en la revisión.
 
 ## Comprobación de contraseñas expuestas (28-11-2026, E11)
 
