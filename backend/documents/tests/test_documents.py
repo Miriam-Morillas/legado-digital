@@ -106,7 +106,7 @@ class TestFailSafe:
         pk = upload(ana, "notas.txt", TXT).json()["id"]
         (storage / "llavero" / "k1.key").unlink()
         r = ana.get(detail(pk, "download"))
-        assert r.status_code == 503 and r.json()["error"] == "key_unavailable"
+        assert r.status_code == 503 and r.json()["code"] == "key_unavailable"
         assert b"lbum" not in r.content and b"Familia" not in r.content
         r = upload(ana, "otra.txt", TXT)
         assert r.status_code == 503
@@ -120,7 +120,7 @@ class TestFailSafe:
         blob[-40] ^= 0x01
         path.write_bytes(bytes(blob))
         r = ana.get(detail(pk, "download"))
-        assert r.status_code == 500 and r.json()["error"] == "integrity_error"
+        assert r.status_code == 500 and r.json()["code"] == "integrity_error"
         assert PDF[:20] not in r.content
 
     def test_file_moved_to_another_document_is_rejected(self, ana):
@@ -168,14 +168,14 @@ class TestRejection:
     ])
     def test_rejected_types(self, ana, name, data):
         r = upload(ana, name, data)
-        assert r.status_code == 400 and "file" in r.json()
+        assert r.status_code == 400 and "file" in r.json()["fields"]
         assert Document.objects.count() == 0
 
     def test_too_large(self, ana, settings):
         settings.DOCUMENT_MAX_BYTES = 1024
         r = upload(ana, "grande.txt", b"a" * 2000)
         assert r.status_code == 400
-        assert "tamaño máximo" in r.json()["file"][0]
+        assert "tamaño máximo" in r.json()["fields"]["file"][0]
         assert Document.objects.count() == 0
 
     def test_path_in_filename_is_removed(self, ana, storage):

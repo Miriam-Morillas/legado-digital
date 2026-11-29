@@ -51,14 +51,14 @@ class TestRegister:
     def test_rejects_weak_passwords(self, password):
         r = post(REGISTER, {"email": "nueva@prueba.test", "display_name": "Nueva", "password": password})
         assert r.status_code == 400
-        assert "password" in r.json()
+        assert "password" in r.json()["fields"]
         assert not User.objects.filter(email="nueva@prueba.test").exists()
 
     def test_duplicate_email_ignores_case(self, make_user):
         make_user("ana")
         r = post(REGISTER, {"email": "ANA@prueba.test", "display_name": "Otra", "password": PASSWORD})
         assert r.status_code == 400
-        assert "email" in r.json()
+        assert "email" in r.json()["fields"]
         assert User.objects.filter(email="ana@prueba.test").count() == 1
 
     def test_invalid_email(self):
@@ -204,7 +204,7 @@ class TestPasswordReset:
         assert post(LOGIN, {"email": user.email, "password": new_password}).status_code == 200
         again = post(CONFIRM, {"code": code, "new_password": "una-tercera-clave-larga"})
         assert again.status_code == 400
-        assert again.json()["error"] == "invalid_code"
+        assert again.json()["code"] == "invalid_code"
 
     @pytest.mark.parametrize("code", ["", "sin-punto", "MQ.token-falso", "!!.x", "OTk5OTk.abc-def"])
     def test_invalid_codes(self, make_user, code):
@@ -258,7 +258,7 @@ class TestMyAccount:
     @pytest.mark.parametrize("bad", ["", "   ", "x" * 81])
     def test_display_name_is_validated(self, make_user, client_for, bad):
         r = client_for(make_user()).patch(ME, {"display_name": bad}, format="json")
-        assert r.status_code == 400 and "display_name" in r.json()
+        assert r.status_code == 400 and "display_name" in r.json()["fields"]
 
     def test_role_and_email_cannot_be_changed_here(self, make_user, client_for):
         user = make_user()
@@ -270,9 +270,9 @@ class TestMyAccount:
         user = make_user()
         here, other = client_for(user), client_for(user)
         wrong = here.post(PASSWORD_CHANGE, {"current_password": "no-es-esta", "new_password": "otra-clave-nueva-y-larga"}, format="json")
-        assert wrong.status_code == 400 and "current_password" in wrong.json()
+        assert wrong.status_code == 400 and "current_password" in wrong.json()["fields"]
         weak = here.post(PASSWORD_CHANGE, {"current_password": PASSWORD, "new_password": "123"}, format="json")
-        assert weak.status_code == 400 and "new_password" in weak.json()
+        assert weak.status_code == 400 and "new_password" in weak.json()["fields"]
 
         ok = here.post(PASSWORD_CHANGE, {"current_password": PASSWORD, "new_password": "otra-clave-nueva-y-larga"}, format="json")
         assert ok.status_code == 200 and "otras sesiones" in ok.json()["detail"]
@@ -388,7 +388,7 @@ class TestUnlock:
         tokens = user.sessions.count()
         assert client.post(VERIFY, {"password": PASSWORD}, format="json").status_code == 204
         bad = client.post(VERIFY, {"password": "no-es"}, format="json")
-        assert bad.status_code == 400 and "password" in bad.json()
+        assert bad.status_code == 400 and "password" in bad.json()["fields"]
         assert user.sessions.count() == tokens
         assert AuditEvent.objects.filter(action="sesion.desbloqueo_fallido", actor=user).count() == 1
 

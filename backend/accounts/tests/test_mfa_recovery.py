@@ -203,14 +203,14 @@ def test_only_one_request_per_day(world):
     ask()
     mfa.cancel_recovery(world["ana"])
     r = ask()
-    assert r.status_code == 429 and r.json()["error"] == "recovery_cooldown"
+    assert r.status_code == 429 and r.json()["code"] == "recovery_cooldown"
     assert len(mail.outbox) == 1  # no se envían avisos repetidos
 
 
 def test_not_offered_in_the_real_version(world, settings):
     settings.LEGADO_MODE = "real"
     r = ask()
-    assert r.status_code == 404 and r.json()["error"] == "not_available"
+    assert r.status_code == 404 and r.json()["code"] == "not_available"
     assert not MfaRecoveryRequest.objects.exists() and mail.outbox == []
 
 

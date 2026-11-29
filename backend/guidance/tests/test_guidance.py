@@ -73,7 +73,7 @@ class TestApi:
 
     def test_unknown_topic_is_rejected(self, make_user, client_for):
         r = client_for(make_user("ana")).post(TASKS, {"topic": "../../etc"}, format="json")
-        assert r.status_code == 400 and "topic" in r.json()
+        assert r.status_code == 400 and "topic" in r.json()["fields"]
 
     def test_each_person_only_sees_and_changes_their_own_list(self, make_user, client_for):
         ana, bruno = client_for(make_user("ana")), client_for(make_user("bruno"))

@@ -92,7 +92,7 @@ class TestValidation:
     def test_rejects_invalid_data(self, ana, change, field):
         r = ana.post(LIST, {**ITEM, **change}, format="json")
         assert r.status_code == 400
-        assert field in r.json()
+        assert field in r.json()["fields"]
 
     def test_owner_cannot_be_forced(self, ana, make_user):
         other = make_user("carla")

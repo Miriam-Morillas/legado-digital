@@ -92,7 +92,7 @@ class TestPackages:
         a = setup["ana"]
         assert a.post(LIST, {"title": " "}, format="json").status_code == 400
         r = a.post(LIST, {"title": "X", "recipient": setup["marta"]["id"]}, format="json")
-        assert r.status_code == 400 and "Puede recibir paquetes" in r.json()["recipient"][0]
+        assert r.status_code == 400 and "Puede recibir paquetes" in r.json()["fields"]["recipient"][0]
         assert a.post(LIST, {"title": "X", "message": "x" * 10_001}, format="json").status_code == 400
 
     def test_cannot_use_other_peoples_things(self, setup, make_user, client_for):
@@ -103,18 +103,18 @@ class TestPackages:
         a = setup["ana"]
         for field, value in (("documents", [other_doc["id"]]), ("inventory_items", [other_item["id"]]), ("recipient", other_person["id"])):
             r = a.post(LIST, {"title": "X", field: value}, format="json")
-            assert r.status_code == 400 and field in r.json()
+            assert r.status_code == 400 and field in r.json()["fields"]
         assert Package.objects.count() == 0
 
     def test_protects_referenced_document_item_and_receive_flag(self, setup):
         create(setup)
         a = setup["ana"]
         r = a.delete(f"/api/v1/documents/{setup['doc']['id']}/")
-        assert r.status_code == 409 and "Para Luis" in r.json()["detail"]
+        assert r.status_code == 409 and "Para Luis" in r.json()["error"]
         r = a.delete(f"/api/v1/inventory/{setup['item']['id']}/")
         assert r.status_code == 409
         r = a.patch(f"/api/v1/people/{setup['luis_person']['id']}/", {"can_receive": False}, format="json")
-        assert r.status_code == 400 and "can_receive" in r.json()
+        assert r.status_code == 400 and "can_receive" in r.json()["fields"]
         # Tras quitarlo del paquete, sí se puede borrar
         pk = Package.objects.get().pk
         a.patch(detail(pk), {"documents": []}, format="json")

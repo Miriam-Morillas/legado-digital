@@ -109,7 +109,8 @@ MIDDLEWARE = [
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
-    "accounts.middleware.SessionCookieMiddleware",  # CSRF por Origin y renovación de la cookie de sesión
+    "accounts.middleware.SessionCookieMiddleware",
+    "core.errors.ErrorFormatMiddleware",  # formato de error único (SPEC §13.1)  # CSRF por Origin y renovación de la cookie de sesión
 ]
 
 # Orígenes web que pueden cambiar datos con la cookie de sesión. Vacío: la API solo la usa la app de escritorio.

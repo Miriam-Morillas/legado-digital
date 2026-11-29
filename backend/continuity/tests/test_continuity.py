@@ -253,7 +253,7 @@ class TestDelivery:
         assert [d["title"] for d in luis.get(f"/api/v1/received/{gl}/").json()["documents"]] == ["fotos"]
         ana.patch(f"/api/v1/packages/{world['pkg_a']['id']}/", {"documents": []}, format="json")
         r = ana.delete(f"/api/v1/documents/{world['doc_a']['id']}/")
-        assert r.status_code == 409 and r.json()["error"] == "delivered"
+        assert r.status_code == 409 and r.json()["code"] == "delivered"
 
     def test_code_expires_and_revocation_removes_access(self, world):
         grants = self.deliver(world)
@@ -322,7 +322,7 @@ class TestOneTimeSecret:
         assert r.status_code == 200 and r.json() == {"label": "Acceso al router", "text": self.NOTE}
         assert bytes(grant.secret.__class__.objects.get(grant=grant).blob) == b""
         again = luis.post(f"/api/v1/received/{grant.pk}/secret/reveal/")
-        assert again.status_code == 410 and "ya se abrió" in again.json()["detail"]
+        assert again.status_code == 410 and "ya se abrió" in again.json()["error"]
         assert luis.get(f"/api/v1/received/{grant.pk}/").json()["secret"]["state"] == "vista"
 
     def test_expires_one_day_after_opening(self, world):
@@ -333,7 +333,7 @@ class TestOneTimeSecret:
         s = GrantSecret.objects.get(grant=grant)
         assert s.destroyed_at and bytes(s.blob) == b""
         r = world["luis"].post(f"/api/v1/received/{grant.pk}/secret/reveal/")
-        assert r.status_code == 410 and "caducó" in r.json()["detail"]
+        assert r.status_code == 410 and "caducó" in r.json()["error"]
 
     def test_owner_can_replace_or_remove(self, world):
         a = world["ana"]

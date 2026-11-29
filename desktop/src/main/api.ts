@@ -170,7 +170,7 @@ export function toApiError(status: number, body: unknown): ApiError {
     return { kind: "throttled", message: "Demasiados intentos seguidos. Espera un minuto y vuelve a probar." };
   }
   if (status === 503 && detail) return { kind: "server", message: detail };
-  if (status === 500 && isRecord(body) && body.error === "integrity_error" && detail) return { kind: "server", message: detail };
+  if (status === 500 && isRecord(body) && (body.code === "integrity_error" || body.error === "integrity_error") && detail) return { kind: "server", message: detail };
   return { kind: "server", message: `El servidor ha tenido un problema (HTTP ${status}). Vuelve a intentarlo más tarde.` };
 }
 

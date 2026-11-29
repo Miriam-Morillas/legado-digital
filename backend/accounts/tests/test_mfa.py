@@ -124,7 +124,7 @@ def test_old_codes_and_bad_challenges_are_rejected(ana, settings):
     assert APIClient().post(LOGIN_MFA, {"challenge": challenge, "code": old}, format="json").status_code == 400
     forged = challenge[:-4] + ("AAAA" if not challenge.endswith("AAAA") else "BBBB")
     r = APIClient().post(LOGIN_MFA, {"challenge": forged, "code": code_for(secret, offset=1)}, format="json")
-    assert r.status_code == 400 and r.json()["error"] == "mfa_expired"
+    assert r.status_code == 400 and r.json()["code"] == "mfa_expired"
 
 
 def test_challenge_expires_and_dies_if_password_changes(ana, monkeypatch):
@@ -133,13 +133,13 @@ def test_challenge_expires_and_dies_if_password_changes(ana, monkeypatch):
     challenge = first_step().json()["challenge"]
     monkeypatch.setattr(mfa, "CHALLENGE_MAX_AGE", -1)
     r = APIClient().post(LOGIN_MFA, {"challenge": challenge, "code": code_for(secret, offset=1)}, format="json")
-    assert r.status_code == 400 and r.json()["error"] == "mfa_expired"
+    assert r.status_code == 400 and r.json()["code"] == "mfa_expired"
     monkeypatch.setattr(mfa, "CHALLENGE_MAX_AGE", 300)
     challenge = first_step().json()["challenge"]
     user.set_password("otra-clave-distinta-larga")
     user.save()
     r = APIClient().post(LOGIN_MFA, {"challenge": challenge, "code": code_for(secret, offset=1)}, format="json")
-    assert r.status_code == 400 and r.json()["error"] == "mfa_expired"
+    assert r.status_code == 400 and r.json()["code"] == "mfa_expired"
 
 
 def test_backup_code_works_once(ana):
@@ -213,7 +213,7 @@ def test_failures_lock_the_account_even_with_fresh_challenges_and_survive_cache_
         cache.clear()
         challenge = first_step().json()["challenge"]
         r = APIClient().post(LOGIN_MFA, {"challenge": challenge, "code": wrong_code(secret)}, format="json")
-    assert r.status_code == 429 and r.json()["error"] == "mfa_locked"
+    assert r.status_code == 429 and r.json()["code"] == "mfa_locked"
     cache.clear()
     challenge = first_step().json()["challenge"]
     good = APIClient().post(LOGIN_MFA, {"challenge": challenge, "code": code_for(secret, offset=1)}, format="json")
@@ -254,7 +254,7 @@ def test_challenge_is_single_use_and_carries_nothing_from_the_password(ana):
     assert APIClient().post(LOGIN_MFA, {"challenge": challenge, "code": code_for(secret, offset=1)}, format="json").status_code == 200
     # El mismo reto ya no vale, ni siquiera con un código posterior válido
     r = APIClient().post(LOGIN_MFA, {"challenge": challenge, "code": code_for(secret, offset=2)}, format="json")
-    assert r.status_code == 400 and r.json()["error"] == "mfa_expired"
+    assert r.status_code == 400 and r.json()["code"] == "mfa_expired"
 
 
 def test_password_recovery_keeps_mfa_on(ana):

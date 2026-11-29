@@ -63,10 +63,10 @@ class TestOwnerCrud:
         assert ana.post(PEOPLE, {"name": " ", "email": "x@prueba.test"}, format="json").status_code == 400
         assert ana.post(PEOPLE, {"name": "X", "email": "no-correo"}, format="json").status_code == 400
         r = ana.post(PEOPLE, {"name": "Yo", "email": "ANA@prueba.test"}, format="json")
-        assert r.status_code == 400 and "email" in r.json()
+        assert r.status_code == 400 and "email" in r.json()["fields"]
         add_luis(ana)
         r = ana.post(PEOPLE, {"name": "Otro Luis", "email": "luis@prueba.test"}, format="json")
-        assert r.status_code == 400 and "email" in r.json()
+        assert r.status_code == 400 and "email" in r.json()["fields"]
 
     def test_status_and_link_cannot_be_forced(self, ana, luis_user):
         r = ana.post(PEOPLE, {"name": "Luis", "email": "luis@prueba.test", "status": "aceptada", "linked_user": luis_user.pk}, format="json")
@@ -168,7 +168,7 @@ class TestInvitation:
         pk = add_luis(ana)["id"]
         ana.post(detail(pk, "invite"))
         r = ana.patch(detail(pk), {"email": "otro@prueba.test"}, format="json")
-        assert r.status_code == 400 and "email" in r.json()
+        assert r.status_code == 400 and "email" in r.json()["fields"]
 
     def test_invitee_timeline_and_owner_timeline(self, ana, luis):
         pk = add_luis(ana)["id"]

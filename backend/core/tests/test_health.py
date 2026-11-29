@@ -42,7 +42,7 @@ class HealthTests(TestCase):
     def test_only_safe_methods(self):
         response = self.client.post(self.url, {}, content_type="application/json")
         self.assertEqual(response.status_code, 405)
-        self.assertEqual(response.json()["error"], "method_not_allowed")
+        self.assertEqual(response.json()["code"], "method_not_allowed")
 
     def test_json_even_if_browser_asks_for_html(self):
         response = self.client.get(self.url, HTTP_ACCEPT="text/html")
@@ -58,4 +58,4 @@ class HealthTests(TestCase):
     def test_unknown_route_is_json_404(self):
         response = self.client.get("/api/v1/no-existe/")
         self.assertEqual(response.status_code, 404)
-        self.assertEqual(response.json()["error"], "not_found")
+        self.assertEqual(response.json()["code"], "not_found")
