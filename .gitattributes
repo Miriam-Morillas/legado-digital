@@ -1,2 +1,0 @@
-# Los scripts de shell se ejecutan en Linux (contenedor y Lubuntu): siempre con finales de línea LF
-*.sh text eol=lf
