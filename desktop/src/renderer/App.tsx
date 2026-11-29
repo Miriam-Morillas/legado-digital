@@ -112,6 +112,8 @@ export function App() {
       <header className="topbar">
         <img src={icon} alt="" width={36} height={36} />
         <span className="topbar__name">{brand.name}</span>
+        {/* La búsqueda general la coloca aquí el área de trabajo del titular (portal), solo con la sesión abierta. */}
+        <div className="topbar__search" id="hueco-busqueda" hidden={!(inWorkspace && !locked)} />
         {showBadge && <ConnectionBadge view={conn} onRetry={check} />}
       </header>
 

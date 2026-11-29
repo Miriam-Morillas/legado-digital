@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 
 import type { ApiError, DocumentItem, DocumentMeta } from "../shared/types";
-import { ErrorBox, Field, focusWhenReady, formatDate, getBridge } from "./ui";
+import { ErrorBox, Field, focusWhenReady, formatDate, getBridge, StatCards } from "./ui";
 import { Icon } from "./icons";
 
 type Confirm = DocumentItem | null;
@@ -64,6 +64,16 @@ export function DocumentsView() {
       <p className="intro">
         Guarda aquí los documentos que quieras dejar preparados: PDF, TXT, JPG o PNG de hasta 20 MB.
       </p>
+      {docs && docs.length > 0 && (
+        <StatCards
+          label="Resumen de tus documentos"
+          stats={[
+            { label: "Documentos", value: docs.length, icon: "documentos" },
+            { label: "Espacio ocupado", value: formatSize(docs.reduce((n, d) => n + d.size, 0)), icon: "subir" },
+            { label: "Último añadido", value: formatDate(docs[0].created_at), icon: "calendario" },
+          ]}
+        />
+      )}
       <div className="notice notice--ok" role="note">
         <p>
           <strong>Cómo se protegen.</strong> El servidor los guarda cifrados (AES-256-GCM) y las claves están separadas de

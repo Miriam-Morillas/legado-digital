@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 
 import type { ApiError, PersonInput, Projection, TrustedPerson } from "../shared/types";
-import { ErrorBox, Field, focusWhenReady, formatDate, getBridge } from "./ui";
+import { ErrorBox, Field, focusWhenReady, formatDate, getBridge, StatCards } from "./ui";
 import { Icon } from "./icons";
 
 const EMPTY: PersonInput = { name: "", email: "", relationship: "", can_receive: false };
@@ -78,6 +78,17 @@ export function PeopleView() {
         Las personas a las que quieres tener al tanto de tu plan. Las invitas desde aquí y ellas aceptan desde su propia
         cuenta.
       </p>
+      {people && people.length > 0 && (
+        <StatCards
+          label="Resumen de tus personas de confianza"
+          stats={[
+            { label: "Personas", value: people.length, icon: "personas" },
+            { label: "Han aceptado", value: people.filter((p) => p.status === "aceptada").length, icon: "hecho" },
+            { label: "Pendientes de responder", value: people.filter((p) => p.status === "invitada").length, icon: "invitaciones", warm: true },
+            { label: "Pueden recibir paquetes", value: people.filter((p) => p.can_receive).length, icon: "paquete" },
+          ]}
+        />
+      )}
       <div className="notice notice--ok" role="note">
         <p>
           <strong>Qué permite cada cosa.</strong> Ser persona de confianza <strong>no da acceso</strong> a tu legado: solo

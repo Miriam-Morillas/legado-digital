@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 
 import type { Persistence, User } from "../shared/types";
 import { AccountView } from "./AccountView";
 import { ActivityView } from "./ActivityView";
 import { AlertsView } from "./AlertsView";
 import { DocumentsView } from "./DocumentsView";
+import { GlobalSearch } from "./GlobalSearch";
 import { GuidanceView } from "./GuidanceView";
 import { HelpView } from "./HelpView";
 import { LegacyView } from "./LegacyView";
@@ -60,6 +62,9 @@ export function Workspace(props: {
   // Ventana estrecha: el menú se repliega y se abre con «Menú». Elegir una sección o pulsar Escape lo cierra.
   const [menuOpen, setMenuOpen] = useState(false);
   const menuButton = useRef<HTMLButtonElement>(null);
+  // Hueco de la barra superior (App) donde va la búsqueda general del titular.
+  const [searchSlot, setSearchSlot] = useState<HTMLElement | null>(null);
+  useEffect(() => setSearchSlot(document.getElementById("hueco-busqueda")), []);
   const go = (id: string) => {
     setSection(id);
     setMenuOpen(false);
@@ -90,6 +95,7 @@ export function Workspace(props: {
 
   return (
     <div className="workspace">
+      {user.role === "titular" && searchSlot && createPortal(<GlobalSearch onGo={go} />, searchSlot)}
       <nav className={`sidebar${menuOpen ? " sidebar--open" : ""}`} id="menu-lateral" aria-label="Apartados">
         {user.role === "titular" ? (
           <>

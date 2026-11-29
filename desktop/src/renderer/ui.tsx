@@ -1,6 +1,7 @@
 import { useId, useState, type InputHTMLAttributes, type ReactNode, type RefObject } from "react";
 
 import type { ApiError, LegadoBridge } from "../shared/types";
+import { Icon, type IconName } from "./icons";
 
 export function getBridge(): LegadoBridge {
   // App.tsx solo monta las pantallas con datos si el puente existe.
@@ -114,5 +115,26 @@ export function PasswordInput(props: InputHTMLAttributes<HTMLInputElement> & { i
         {visible ? "Ocultar" : "Mostrar"}
       </button>
     </div>
+  );
+}
+
+/** Tarjetas con cifras bajo el título de un apartado (estilo de las capturas de clase). Solo datos ya cargados. */
+export type Stat = { label: string; value: string | number; icon: IconName; warm?: boolean };
+
+export function StatCards({ stats, label }: { stats: readonly Stat[]; label: string }) {
+  return (
+    <ul className="stats" aria-label={label}>
+      {stats.map((s) => (
+        <li key={s.label} className="stat">
+          <span className={`stat__icon${s.warm ? " stat__icon--calido" : ""}`} aria-hidden="true">
+            <Icon name={s.icon} size={20} />
+          </span>
+          <span className="stat__body">
+            <span className="stat__value">{s.value}</span>
+            <span className="stat__label">{s.label}</span>
+          </span>
+        </li>
+      ))}
+    </ul>
   );
 }

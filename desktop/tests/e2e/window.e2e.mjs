@@ -269,18 +269,30 @@ try {
   });
 
   await step("busca, filtra y edita", async () => {
-    await page.getByRole("searchbox", { name: "Buscar" }).fill("álbum");
+    await page.locator("main").getByRole("searchbox", { name: "Buscar" }).fill("álbum");
     await page.waitForFunction(() => document.querySelectorAll('[data-testid="inventory-item"]').length === 1);
-    await page.getByRole("searchbox", { name: "Buscar" }).fill("");
-    await page.getByRole("search").getByLabel("Categoría").selectOption("correo");
+    await page.locator("main").getByRole("searchbox", { name: "Buscar" }).fill("");
+    await page.locator("main").getByRole("search").getByLabel("Categoría").selectOption("correo");
     await page.waitForFunction(() => document.querySelectorAll('[data-testid="inventory-item"]').length === 1);
     await page.getByRole("button", { name: "Editar Correo personal E2E" }).click();
     await page.locator("form.form--panel").getByLabel("Solicitar el cierre").check();
     await page.getByRole("button", { name: "Guardar cambios" }).click();
     await page.getByRole("status").filter({ hasText: "Cambios guardados" }).waitFor();
     await page.getByTestId("inventory-item").filter({ hasText: "Solicitar el cierre" }).waitFor(); // tras recargar la lista
-    await page.getByRole("search").getByLabel("Categoría").selectOption("");
+    await page.locator("main").getByRole("search").getByLabel("Categoría").selectOption("");
     await page.waitForFunction(() => document.querySelectorAll('[data-testid="inventory-item"]').length === 2);
+  });
+
+  await step("búsqueda general de la barra superior: inventario y personas, y lleva al apartado", async () => {
+    const general = page.getByRole("searchbox", { name: "Buscar en tu legado" });
+    await general.fill("correo personal");
+    const panel = page.locator(".search__panel");
+    await panel.getByRole("button", { name: /Correo personal E2E/ }).waitFor();
+    await general.fill("zzz-sin-resultados");
+    await panel.getByText("Sin resultados").waitFor();
+    await page.keyboard.press("Escape");
+    assert.equal(await panel.isHidden(), true, "Escape cierra los resultados");
+    await general.fill("");
   });
 
   await step("el token nunca llega a la interfaz y se guarda cifrado en el equipo", async () => {
