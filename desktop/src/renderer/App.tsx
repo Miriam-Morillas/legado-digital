@@ -154,9 +154,7 @@ export function App() {
         <p>
           {mode === "demo"
             ? "Versión de demostración con datos ficticios. No es un servicio contratable ni sustituye un testamento."
-            : mode === "real"
-              ? "No sustituye un testamento ni es asesoramiento jurídico. Los pagos y la comprobación de un fallecimiento son simulaciones."
-              : "No sustituye un testamento ni es asesoramiento jurídico."}
+            : "No sustituye un testamento ni es asesoramiento jurídico."}
         </p>
         {info && (
           <p className="footer__meta">

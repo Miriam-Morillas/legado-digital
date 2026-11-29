@@ -66,7 +66,9 @@ try {
     assert.equal(await page.getByText("Demo · datos ficticios").count(), 0);
     assert.equal(await page.getByText("¿Cuentas de prueba?").count(), 0);
     assert.doesNotMatch(await page.locator("footer").innerText(), /demostración|ficticios/);
-    assert.match(await page.locator("footer").innerText(), /simulaciones/); // lo que sigue simulado se dice
+    // Pie sin la frase de simulaciones (decisión de la persona responsable, 29-11-2026): lo simulado se rotula donde
+    // ocurre («Servicio»: pagos simulados; revisión: «Simulación»).
+    assert.match(await page.locator("footer").innerText(), /No sustituye un testamento/);
   });
 
   await step("registro: código de recuperación una sola vez y bienvenida", async () => {

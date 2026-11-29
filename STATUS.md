@@ -31,7 +31,7 @@ A partir de los materiales de clase (CLAUDE.md de ejemplo, manual «Tu primer en
 - **Interfaz:** búsqueda general en la barra superior y tarjetas con cifras en Personas y Documentos. El inicio se mantiene como estaba, a petición de la persona responsable.
 - **Harness:** hook al terminar (`revisar-al-terminar.mjs`) con las reglas de autenticación y agente `auditor-seguridad`. Se activa en la siguiente sesión de Claude Code.
 - **Pruebas (entrega definitiva):** `pytest` 308/308, `pnpm test` 127/127, `test:e2e` 33/33, `pantallas` 9/9, `accesibilidad` 59 pantallas sin incumplimientos, `teclado` 7/7, `entrega` 12/12, `real` 8/8, `bloqueo` 4/4, `arranque` 3/3, `web:test` 20/20 y `check:huellas` 5/5.
-- **Instalador de Windows (entrega definitiva):** 127.356.444 bytes, SHA-256 `b829424b…0e2b6629`, instalado en silencio.
+- **Instalador de Windows (entrega definitiva):** 127.356.562 bytes, SHA-256 `35810cc8…6961e8f9`, instalado en silencio. Pie de la versión real sin la frase de simulaciones (decisión de la persona responsable); lo simulado se rotula en «Servicio» y en la revisión.
 - **Linux:** aparcado por decisión de la persona responsable (29-11-2026). Los paquetes del 28-11-2026 no incluyen estos cambios y M04 sigue pendiente.
 
 ## Comprobación de contraseñas expuestas (28-11-2026, E11)
