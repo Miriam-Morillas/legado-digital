@@ -12,7 +12,6 @@
     "test": "vitest run",
     "test:e2e": "pnpm run build && node tests/e2e/window.e2e.mjs",
     "start": "pnpm run build && electron .",
-    "dist:linux": "pnpm run build && electron-builder --linux AppImage deb --publish never",
     "dist:win": "pnpm run build && electron-builder --win nsis --publish never",
     "test:e2e:entrega": "pnpm run build && node tests/e2e/delivery.e2e.mjs",
     "test:e2e:accesibilidad": "pnpm run build && node tests/e2e/a11y.e2e.mjs",
@@ -61,17 +60,6 @@
       "enableEmbeddedAsarIntegrityValidation": true,
       "onlyLoadAppFromAsar": true,
       "grantFileProtocolExtraPrivileges": false
-    },
-    "linux": {
-      "target": [
-        "AppImage",
-        "deb"
-      ],
-      "maintainer": "Legado Digital (demo) <demo@legado.test>",
-      "icon": "../design/icons/icon.png",
-      "category": "Office",
-      "synopsis": "Demo con datos ficticios",
-      "syncDesktopName": true
     },
     "win": {
       "target": [

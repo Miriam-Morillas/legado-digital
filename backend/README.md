@@ -74,12 +74,6 @@ psql -U postgres -c "create role legado login password 'legado' createdb;" -c "c
 
 ## Puesta en marcha
 
-Linux:
-
-```bash
-python3 -m venv .venv && . .venv/bin/activate
-```
-
 Windows (PowerShell): `python -m venv .venv` y `.venv\Scripts\Activate.ps1` (el lanzador `py` no siempre está instalado). Si PostgreSQL escucha en otro puerto, defínelo antes con `POSTGRES_PORT` (por ejemplo, `setx POSTGRES_PORT 5433` y abrir una terminal nueva).
 
 Instalación con versiones exactas y hashes obligatorios (pip rechaza cualquier archivo cuyo SHA-256 no coincida con el de `requirements.lock`):
@@ -88,7 +82,7 @@ Instalación con versiones exactas y hashes obligatorios (pip rechaza cualquier 
 python -m pip install --require-hashes --only-binary :all: -r requirements.lock
 ```
 
-Probado así en Linux y en Windows 11 (22-11-2026). `colorama` y `tzdata` solo se instalan en Windows.
+Probado así en Windows 11 (22-11-2026). `colorama` y `tzdata` solo se instalan en Windows.
 
 ```bash
 python manage.py migrate
@@ -100,7 +94,7 @@ python manage.py runserver 127.0.0.1:8000
 
 Comprobación: `http://127.0.0.1:8000/api/v1/health/` responde `{"status": "ok", ..., "database": "ok"}`. Si PostgreSQL no responde, devuelve HTTP 503 con `"database": "error"` y sin detalles internos.
 
-`requirements.txt` y `requirements-dev.txt` fijan rangos; `requirements.lock` es la lista exacta con la que se probó, con los SHA-256 publicados en PyPI. Si cambias una versión, vuelve a generar sus hashes (todas las ruedas y el sdist, para que sirva en Linux y Windows) y comprueba que la versión tenga al menos 7 días.
+`requirements.txt` y `requirements-dev.txt` fijan rangos; `requirements.lock` es la lista exacta con la que se probó, con los SHA-256 publicados en PyPI. Si cambias una versión, vuelve a generar sus hashes (todas las ruedas y el sdist, para que sirva en cualquier sistema) y comprueba que la versión tenga al menos 7 días.
 
 ## Pruebas y comprobaciones
 

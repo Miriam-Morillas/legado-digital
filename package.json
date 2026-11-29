@@ -3,7 +3,9 @@
   "private": true,
   "version": "0.0.0",
   "description": "Raíz del proyecto. Solo agrupa scripts; sin dependencias. El cliente de escritorio tendrá su propio package.json en desktop/.",
-  "engines": { "node": ">=22" },
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "web:build": "node web/build.mjs",
     "web:serve": "node web/serve.mjs",
@@ -11,7 +13,6 @@
     "web:browser-check": "node web/tests/responsive-check.mjs",
     "design:logo": "python3 design/make_logo.py && python3 design/make_icons.py",
     "design:contrast": "python3 design/check_contrast.py --check",
-    "check:huellas": "node scripts/comprobar-huellas.mjs",
-    "linux:paquetes": "bash scripts/linux/construir.sh && bash scripts/linux/preparar-usb.sh && node scripts/comprobar-huellas.mjs"
+    "check:huellas": "node scripts/comprobar-huellas.mjs"
   }
 }

@@ -91,7 +91,6 @@ npm run web:browser-check   # Chrome con Playwright; ver cabecera del script
 npm run design:logo         # regenera SVG, PNG e ICO (en Windows: python design/make_logo.py y python design/make_icons.py; sin rsvg-convert usa Electron)
 npm run design:contrast     # comprueba el contraste de la paleta
 npm run check:huellas       # las huellas SHA-256 de las notas de versión y del USB coinciden con los archivos
-npm run linux:paquetes      # desde Git Bash con Docker: .deb y AppImage probados, carpeta del USB y huellas
 ```
 
 Backend (`cd backend`, con `.venv` activado y PostgreSQL en marcha; ver `backend/README.md`):
@@ -130,12 +129,11 @@ pnpm run test:e2e:arranque  # la app arranca y para sola el servidor local (Wind
 pnpm run test:e2e:bloqueo   # bloqueo manual, por inactividad (3 s en la prueba) y 5 contraseñas incorrectas
 pnpm run test:e2e:real      # versión real (LEGADO_MODE=real): registro, código de recuperación, invitación por código
 pnpm run test:e2e:accesibilidad   # axe-core en 59 pantallas, fuera de la vista
-pnpm run test:e2e           # 33 comprobaciones en la ventana real, fuera de la vista; base de datos legado_e2e_ventana; en Linux sin pantalla: xvfb-run -a
+pnpm run test:e2e           # 33 comprobaciones en la ventana real, fuera de la vista; base de datos legado_e2e_ventana
 pnpm run test:e2e:teclado   # 7: recorridos solo con teclado y accesibilidad básica; base de datos legado_e2e_teclado
 pnpm run test:e2e:entrega   # 12 comprobaciones: D01-D03, avisos, revisión, entrega, nota, reinicio, aseguradora y exportación; base de datos legado_e2e
-pnpm run dist:linux         # AppImage en release/
 pnpm run dist:win           # instalador NSIS en release/ (solo en Windows; sin firmar)
-node tests/e2e/packaged.e2e.mjs <AppImage o .exe>   # prueba del paquete; abre la app en pantalla: solo si la persona usuaria lo pide
+node tests/e2e/packaged.e2e.mjs <.exe instalado>   # prueba del paquete; abre la app en pantalla: solo si la persona usuaria lo pide
 ```
 
 Versión real y demo en Windows: «Iniciar Legado Digital.cmd» (`LEGADO_MODE=real`, base `legado_real`) e «Iniciar demo.cmd» (base `legado`), en la raíz del proyecto.
@@ -147,7 +145,6 @@ Versión real y demo en Windows: «Iniciar Legado Digital.cmd» (`LEGADO_MODE=re
 - `/verificar`: todas las pruebas en orden. Subagente `revisor`: revisa un cambio contra las reglas 5-8, 15 y 16.
 - Hook al terminar (`hooks/revisar-al-terminar.mjs`, Stop): revisa los archivos cambiados contra las reglas de autenticación (sin `sessionStorage`, sin sesiones en `localStorage`, sin red en el renderer, sin `random`/`Math.random` para secretos, sin JWT, sin registrar contraseñas o tokens), bloquea si cambia `test_sessions.py` y, si se toca `backend/accounts` o `config`, ejecuta esas pruebas. A mano: `node .claude/hooks/revisar-al-terminar.mjs --todo`.
 - Subagente `auditor-seguridad`: audita login y sesiones contra el manual y SPEC §13.2 (solo lee y ejecuta pruebas).
-- `/paquetes-linux` (o `npm run linux:paquetes`): paquetes de Linux con Docker, carpeta del USB y huellas. `npm run check:huellas` comprueba que las huellas SHA-256 de las notas de versión y del USB coinciden con los archivos.
 - Skill `interfaz`: colores, iconos, jerarquía de botones y tono. Cárgala antes de tocar pantallas.
 - Si un fallo se repite, se corrige aquí (regla, hook o prueba), no solo en el código.
 - Todo esto solo se carga si Claude Code se abre en esta carpeta (`Documents\legado-digital`), y los hooks **al iniciar la sesión**: un cambio en `settings.json` se aplica en la sesión siguiente. Desde otra carpeta, o tras cambiar el hook, ejecuta el hook a mano (`echo '{"tool_input":{"file_path":"RUTA"}}' | node .claude/hooks/comprobar-tras-editar.mjs`) o `/verificar`.

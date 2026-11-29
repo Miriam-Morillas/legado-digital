@@ -96,7 +96,7 @@ test("el generador falla si el tamaño declarado no coincide", () => {
 });
 
 test("se rechazan nombres de archivo con rutas manipuladas", () => {
-  for (const bad of ["../secreto.txt", "sub/dir.AppImage", "..\\x.exe", "/etc/passwd", ".oculto"]) {
+  for (const bad of ["../secreto.txt", "sub/dir.exe", "..\\x.exe", "/etc/passwd", ".oculto"]) {
     const { dir, manifest } = fixtureWithArtifact();
     manifest.releases[0].file = bad;
     assert.throws(() => verifyReleases(manifest, dir), /nombre de archivo no válido/, bad);

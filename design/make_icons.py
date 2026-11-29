@@ -8,7 +8,7 @@ Requiere `rsvg-convert` (paquete librsvg2-bin en Debian/Ubuntu) y Pillow solo
 para la comprobación final. Salidas en design/icons:
 
     icon-16.png ... icon-1024.png   PNG para empaquetadores y tiendas
-    icon.png                        copia de 512 px (Linux / electron-builder)
+    icon.png                        copia de 512 px (electron-builder y web)
     icon.ico                        Windows (16, 24, 32, 48, 64, 128, 256)
     favicon.ico                     web (16, 32, 48)
 

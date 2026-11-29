@@ -12,7 +12,7 @@ Todo sale de `../config/brand.json` (nombre y paleta). Los archivos generados se
 | `icons/favicon.svg`, `icons/favicon.ico` | Pestaña del navegador (símbolo simplificado). |
 | `icons/app-icon.svg`, `icons/app-icon-small.svg` | Icono de la app; la variante pequeña se usa hasta 32 px. |
 | `icons/icon.ico` | Windows: 16, 24, 32, 48, 64, 128 y 256 px. |
-| `icons/icon.png`, `icons/icon-16.png` … `icon-1024.png` | Linux y empaquetadores. |
+| `icons/icon.png`, `icons/icon-16.png` … `icon-1024.png` | Empaquetadores y web. |
 | `contrast-report.md` | Contraste WCAG de las combinaciones de color. |
 
 ## Cómo se ha dibujado
@@ -41,7 +41,7 @@ python design/make_icons.py
 python design/check_contrast.py
 ```
 
-`make_icons.py` usa `rsvg-convert` si está instalado (Linux). Si no, por ejemplo en Windows, rasteriza con el Chromium de Electron de `desktop/` (`design/render_svg.cjs`).
+`make_icons.py` usa `rsvg-convert` si está instalado. Si no (lo normal en Windows), rasteriza con el Chromium de Electron de `desktop/` (`design/render_svg.cjs`).
 
 El nombre «Legado Digital» es provisional: este logo no implica que la marca esté disponible.
 

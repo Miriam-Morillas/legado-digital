@@ -8,7 +8,7 @@ Estado: segunda tarea de la fase 1 hecha.
 
 Lo que falta está en `../CHECKLIST.md`.
 
-**Sesión:** el token solo existe en el proceso principal. Se guarda cifrado con `safeStorage` en `session.bin`, dentro de la carpeta de datos de la app, y la interfaz nunca lo recibe. En Linux sin llavero no se guarda en disco y la app lo avisa.
+**Sesión:** el token solo existe en el proceso principal. Se guarda cifrado con `safeStorage` en `session.bin`, dentro de la carpeta de datos de la app, y la interfaz nunca lo recibe. Si el sistema no ofrece un almacén seguro, no se guarda en disco y la app lo avisa.
 
 **Seguridad de la interfaz:** la interfaz no tiene red. Pide operaciones concretas por IPC (`src/preload/preload.ts`) y el proceso principal valida cada dato antes de llamar a la API (`src/main/validate.ts`).
 
@@ -40,7 +40,7 @@ pnpm run typecheck
 pnpm test
 ```
 
-Prueba de la ventana real (T14, T01, M08). Arranca y para el backend por su cuenta, así que necesita `../backend/.venv` y PostgreSQL. Usa una carpeta de datos temporal (`LEGADO_USER_DATA_DIR`, solo en desarrollo) y crea una cuenta ficticia nueva en cada ejecución. En Linux sin pantalla, anteponer `xvfb-run -a`:
+Prueba de la ventana real (T14, T01, M08). Arranca y para el backend por su cuenta, así que necesita `../backend/.venv` y PostgreSQL. Usa una carpeta de datos temporal (`LEGADO_USER_DATA_DIR`, solo en desarrollo) y crea una cuenta ficticia nueva en cada ejecución.
 
 ```bash
 pnpm run test:e2e
@@ -55,13 +55,7 @@ Todas abren la ventana fuera de la vista (`LEGADO_E2E_BACKGROUND`, solo en desar
 
 ## Instaladores
 
-```bash
-pnpm run dist:linux
-```
-
-Genera `release/legado-digital-<versión>-linux-x86_64.AppImage` y `release/legado-digital-<versión>-linux-amd64.deb`. En Ubuntu/Lubuntu 24.04 o posterior usa el `.deb` (`sudo apt install ./…deb`): instala el perfil de AppArmor sin el que Electron no puede usar el sandbox desde un AppImage. Hay que construirlo en Linux (en Windows sirve un contenedor de Docker).
-
-En Windows (SPEC T-10):
+Windows (SPEC T-10):
 
 ```bash
 pnpm run dist:win
@@ -71,13 +65,7 @@ Genera `release/legado-digital-<versión>-win-x64.exe` (NSIS, por usuario, sin a
 
 Nota: Electron 45 no descarga su ejecutable al instalar (no hay script de instalación), sino la primera vez que se usa (`pnpm start`, `test:e2e`), desde GitHub y comprobando el SHA-256 de `node_modules/electron/checksums.json`.
 
-Prueba del artefacto empaquetado (abre el AppImage o el `.exe` instalado, conecta con el backend y comprueba la desconexión):
-
-```bash
-xvfb-run -a node tests/e2e/packaged.e2e.mjs release/legado-digital-0.1.0-linux-x86_64.AppImage
-```
-
-En Windows, tras instalar: `node tests/e2e/packaged.e2e.mjs "%LOCALAPPDATA%\Programs\Legado Digital\Legado Digital.exe"` (en PowerShell, `"$env:LOCALAPPDATA\Programs\Legado Digital\Legado Digital.exe"`).
+Prueba del artefacto empaquetado (abre el `.exe` instalado, conecta con el backend y comprueba la desconexión). Tras instalar: `node tests/e2e/packaged.e2e.mjs "%LOCALAPPDATA%\Programs\Legado Digital\Legado Digital.exe"` (en PowerShell, `"$env:LOCALAPPDATA\Programs\Legado Digital\Legado Digital.exe"`).
 
 Los iconos salen de `../design/icons/` y los colores de `../config/brand.json` (no hay copias).
 
