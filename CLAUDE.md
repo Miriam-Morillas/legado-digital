@@ -145,6 +145,8 @@ Versión real y demo en Windows: «Iniciar Legado Digital.cmd» (`LEGADO_MODE=re
 - `settings.json`: niega leer o escribir `.env`, el llavero, `var/real` y `cuentas-demo.txt`, el `push --force` y cambiar la visibilidad del repositorio (es privado). Pregunta antes de cada `git push` o `gh release`.
 - Hook tras editar (`hooks/comprobar-tras-editar.mjs`): `typecheck` si se toca `desktop/src`, sintaxis si se toca un `.py` y JSON válido en `config/brand.json` y `web/data`. Si falla, devuelve el error para corregirlo.
 - `/verificar`: todas las pruebas en orden. Subagente `revisor`: revisa un cambio contra las reglas 5-8, 15 y 16.
+- Hook al terminar (`hooks/revisar-al-terminar.mjs`, Stop): revisa los archivos cambiados contra las reglas de autenticación (sin `sessionStorage`, sin sesiones en `localStorage`, sin red en el renderer, sin `random`/`Math.random` para secretos, sin JWT, sin registrar contraseñas o tokens), bloquea si cambia `test_sessions.py` y, si se toca `backend/accounts` o `config`, ejecuta esas pruebas. A mano: `node .claude/hooks/revisar-al-terminar.mjs --todo`.
+- Subagente `auditor-seguridad`: audita login y sesiones contra el manual y SPEC §13.2 (solo lee y ejecuta pruebas).
 - `/paquetes-linux` (o `npm run linux:paquetes`): paquetes de Linux con Docker, carpeta del USB y huellas. `npm run check:huellas` comprueba que las huellas SHA-256 de las notas de versión y del USB coinciden con los archivos.
 - Skill `interfaz`: colores, iconos, jerarquía de botones y tono. Cárgala antes de tocar pantallas.
 - Si un fallo se repite, se corrige aquí (regla, hook o prueba), no solo en el código.

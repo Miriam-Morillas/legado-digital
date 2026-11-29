@@ -43,6 +43,17 @@
           }
         ]
       }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node -e \"import(require('url').pathToFileURL(require('path').join(process.env.CLAUDE_PROJECT_DIR?process.env.CLAUDE_PROJECT_DIR:process.cwd(),'.claude','hooks','revisar-al-terminar.mjs')).href)\"",
+            "timeout": 180
+          }
+        ]
+      }
     ]
   }
 }
