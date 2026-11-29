@@ -25,7 +25,7 @@ Estado detallado en `STATUS.md`; evidencias en `CHECKLIST.md`.
 | Cuentas y sesiones | Según el manual «Login y sesiones»: sesiones en servidor con cookie HttpOnly (sin JWT), solo el SHA-256 del token en la base de datos, 7 días deslizantes y 30 de máximo, rotación al entrar, cierre primero en el servidor y mismo mensaje exista o no la cuenta. Contraseñas con Argon2. Verificación en dos pasos (TOTP) opcional, verificación del correo y código de recuperación. |
 | Datos (PostgreSQL) | Tablas por app con campos de auditoría (`created_at`, `updated_at`, `created_by`, `updated_by`) e historial sin contenido en `core_auditevent`. |
 | Web (`web/`) | Presentación y descarga del instalador de Windows con su SHA-256. |
-| Instalador | Windows: `.exe` NSIS sin firmar, generado e instalado en Windows 11. Linux: aparcado por ahora. |
+| Instalador | Windows: `.exe` NSIS sin firmar, generado e instalado en Windows 11. |
 
 Dos versiones: la **demo** (datos y cuentas ficticias, reloj que se puede adelantar, correos simulados en un buzón local) y la **versión real** (base de datos propia y vacía, registro de verdad y sin correo).
 

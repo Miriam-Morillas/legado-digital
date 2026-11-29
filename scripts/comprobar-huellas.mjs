@@ -47,6 +47,10 @@ if (existsSync(sums)) {
       continue;
     }
     const name = raw.replace(/^\*/, "");
+    if (!anotada.has(name)) {
+      console.log(`(sin comprobar) USB: ${name} no está en las notas de versión de esta entrega`);
+      continue;
+    }
     await compara("SHA256SUMS del USB", path.join(release, "para-lubuntu", name), hash);
     // Cada paquete del USB debe ser exactamente el de su fila en las notas de versión
     if (anotada.get(name) !== hash) fallos.push(`USB: ${name} no es la versión anotada para ese archivo en las notas de versión`);

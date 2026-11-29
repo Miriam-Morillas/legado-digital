@@ -13,19 +13,6 @@
       "file": "legado-digital-0.1.0-win-x64.exe",
       "sha256": "35810cc8452c4602c51b41f2fe1be8a8e78847ff327917fd452555356961e8f9",
       "size": 127356562
-    },
-    {
-      "platform": "linux",
-      "label": "Linux",
-      "format": "AppImage (.AppImage)",
-      "arch": "x64",
-      "requirements": "Distribución de escritorio de 64 bits. Distribuciones compatibles: por determinar; aún sin probar.",
-      "status": "pending",
-      "statusNote": "Los paquetes .deb y AppImage de esta versión están construidos y probados en un contenedor; falta probarlos en un escritorio Linux real.",
-      "version": null,
-      "file": null,
-      "sha256": null,
-      "size": null
     }
   ]
 }

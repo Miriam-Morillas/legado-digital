@@ -31,7 +31,7 @@ Tres piezas conectadas. [C]
 | Pieza | Qué es | Qué no incluye |
 | --- | --- | --- |
 | Web pública | Presentación del servicio y descarga de la app. Estática, sin JavaScript. | Panel de gestión, registro de usuarios, acceso a documentos, formularios que envíen correos. |
-| App de escritorio | Ventana propia para Windows y Linux. Contiene la gestión del legado, el registro y el acceso a las cuentas de prueba. | PostgreSQL, Python ni Node para el usuario final. |
+| App de escritorio | Ventana propia para Windows. Contiene la gestión del legado, el registro y el acceso a las cuentas de prueba. | PostgreSQL, Python ni Node para el usuario final. |
 | Backend | Django + API + PostgreSQL. Autenticación, permisos, persistencia, almacenamiento privado, actividad y flujos de demostración. | Pagos reales, correo externo real, dominio, hosting o certificados de firma. |
 
 **Real y verificable:** almacenamiento, cifrado, autorización, persistencia, planificador y exportación.
@@ -45,7 +45,7 @@ Todos los datos son ficticios. No se envían mensajes reales ni se contratan ser
 | --- | --- | --- |
 | D-01 | Nombre «Legado Digital», provisional. Centralizado en `config/brand.json`; no se afirma disponibilidad de marca ni dominio. | [C] |
 | D-02 | La web solo presenta y ofrece la descarga; el legado se gestiona únicamente desde la app. | [C] |
-| D-03 | App de escritorio para Windows y Linux, con ventana e icono propios. | [C] |
+| D-03 | App de escritorio para Windows, con ventana e icono propios. | [C] |
 | D-04 | React y TypeScript (interfaz), Django (backend) y PostgreSQL (datos, también en la demo integrada). | [PDF] [C] |
 | D-05 | Electron para empaquetar la app y reutilizar React y TypeScript. | [C] |
 | D-06 | Cuatro apartados: «Mi legado», «Personas de confianza», «Documentos» y «Actividad». Ajustes, ayuda, cuenta y paquetes recibidos como opciones secundarias. | [PDF] [C] |
@@ -214,7 +214,7 @@ Se adelantan dos piezas de `ROADMAP.md` 2.0, con sus mismas condiciones:
 
 La app y su servidor funcionan **en el mismo ordenador**, sin un servicio en internet:
 
-- El servidor escucha solo en `127.0.0.1` (en Windows con `serve_local`; en Linux, Docker Compose publica el puerto solo en `127.0.0.1`). No es accesible desde otros equipos de la red ni desde internet. La app rechaza servidores de fuera del equipo que no usen `https://`.
+- El servidor escucha solo en `127.0.0.1` (con `serve_local`; con Docker Compose el puerto se publica solo en `127.0.0.1`). No es accesible desde otros equipos de la red ni desde internet. La app rechaza servidores de fuera del equipo que no usen `https://`.
 - Los datos, los documentos cifrados y el llavero se quedan en ese equipo. Las únicas conexiones a internet las pide la persona usuaria: «Actualizar» los avisos de INCIBE y «Comprobar en filtraciones conocidas».
 - Todas las cuentas (titular, personas de confianza y, en la demo, revisora) usan la app en ese mismo equipo: cada una con su correo y su contraseña.
 - Consecuencias que se dicen con claridad (SECURITY §5 bis): el planificador solo avanza con el equipo encendido; el llavero está en el mismo equipo que los documentos (se recomienda el cifrado del disco); las copias de seguridad son responsabilidad de la persona usuaria.

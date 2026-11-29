@@ -29,12 +29,12 @@ function pendingReleases() {
 function fixtureWithArtifact() {
   const dir = tmp();
   const bytes = Buffer.from("contenido de prueba del artefacto, no es un instalador real");
-  writeFileSync(join(dir, "prueba-1.0.0.AppImage"), bytes);
+  writeFileSync(join(dir, "prueba-1.0.0.exe"), bytes);
   const manifest = pendingReleases();
-  Object.assign(manifest.releases[1], {
+  Object.assign(manifest.releases[0], {
     status: "available",
     version: "1.0.0",
-    file: "prueba-1.0.0.AppImage",
+    file: "prueba-1.0.0.exe",
     sha256: sha(bytes),
     size: bytes.length,
   });
@@ -45,7 +45,7 @@ function fixtureWithArtifact() {
 test("el manifiesto real es válido: cada descarga activa tiene su archivo real y su SHA-256", () => {
   const dir = join(ROOT, "web", "downloads");
   const releases = verifyReleases(realReleases(), dir);
-  assert.deepEqual(releases.map((r) => r.platform), ["windows", "linux"]);
+  assert.deepEqual(releases.map((r) => r.platform), ["windows"]);
   for (const r of releases) {
     if (r.status === "available") {
       assert.equal(sha(readFileSync(join(dir, r.file))), r.sha256);
@@ -66,37 +66,39 @@ test("una descarga activa con archivo y SHA-256 correctos se publica con su hash
   const { dir, manifest, bytes } = fixtureWithArtifact();
   const out = tmp();
   const res = build({ outDir: out, releases: manifest, downloadsDir: dir });
-  assert.deepEqual(res.available, ["prueba-1.0.0.AppImage"]);
+  assert.deepEqual(res.available, ["prueba-1.0.0.exe"]);
   const html = readFileSync(join(out, "index.html"), "utf8");
-  assert.match(html, /href="descargas\/prueba-1\.0\.0\.AppImage" download/);
+  assert.match(html, /href="descargas\/prueba-1.0.0.exe" download/);
   assert.ok(html.includes(sha(bytes)), "la página muestra el SHA-256");
-  assert.deepEqual(readFileSync(join(out, "descargas", "prueba-1.0.0.AppImage")), bytes);
-  // La plataforma pendiente sigue desactivada
-  assert.match(html, /Descargar para Windows: aún no disponible/);
+  assert.deepEqual(readFileSync(join(out, "descargas", "prueba-1.0.0.exe")), bytes);
+  // Una plataforma pendiente se muestra desactivada, sin enlace
+  const pendingOut = tmp();
+  build({ outDir: pendingOut, releases: pendingReleases(), downloadsDir: dir });
+  assert.match(readFileSync(join(pendingOut, "index.html"), "utf8"), /Descargar para Windows: aún no disponible/);
 });
 
 test("el generador falla si el SHA-256 del manifiesto no coincide con el archivo", () => {
   const { dir, manifest } = fixtureWithArtifact();
-  manifest.releases[1].sha256 = "0".repeat(64);
+  manifest.releases[0].sha256 = "0".repeat(64);
   assert.throws(() => verifyReleases(manifest, dir), /no coincide con el archivo/);
 });
 
 test("el generador falla si el archivo declarado no existe", () => {
   const { dir, manifest } = fixtureWithArtifact();
-  manifest.releases[1].file = "no-existe.AppImage";
-  assert.throws(() => verifyReleases(manifest, dir), /no existe web\/downloads\/no-existe\.AppImage/);
+  manifest.releases[0].file = "no-existe.exe";
+  assert.throws(() => verifyReleases(manifest, dir), /no existe web\/downloads\/no-existe.exe/);
 });
 
 test("el generador falla si el tamaño declarado no coincide", () => {
   const { dir, manifest } = fixtureWithArtifact();
-  manifest.releases[1].size += 1;
+  manifest.releases[0].size += 1;
   assert.throws(() => verifyReleases(manifest, dir), /tamaño del manifiesto/);
 });
 
 test("se rechazan nombres de archivo con rutas manipuladas", () => {
   for (const bad of ["../secreto.txt", "sub/dir.AppImage", "..\\x.exe", "/etc/passwd", ".oculto"]) {
     const { dir, manifest } = fixtureWithArtifact();
-    manifest.releases[1].file = bad;
+    manifest.releases[0].file = bad;
     assert.throws(() => verifyReleases(manifest, dir), /nombre de archivo no válido/, bad);
   }
 });
@@ -109,7 +111,7 @@ test("una descarga pendiente no puede declarar archivo, hash ni tamaño", () => 
 
 test("una descarga activa exige versión", () => {
   const { dir, manifest } = fixtureWithArtifact();
-  manifest.releases[1].version = null;
+  manifest.releases[0].version = null;
   assert.throws(() => verifyReleases(manifest, dir), /versión obligatoria/);
 });
 

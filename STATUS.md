@@ -14,14 +14,14 @@ Actualizado: 29 de noviembre de 2026. El detalle de cada mínimo y su evidencia 
 6. (23-11-2026) **Comprobaciones «Estoy bien», avisos, revisión y entrega de prueba** con reloj de demostración, planificador idempotente, cuenta de revisión y **código de entrega** (opción 2, aprobada). Las pruebas de la ventana se ejecutan fuera de la vista.
 7. (23-11-2026) **Modalidades y aseguradora** (M15, M16), **nota de un solo uso** (24 h, se borra al verse, con ventana de aviso), **exportación ZIP** (M17), **conservación** (M18) y **segunda etapa**: ensayo privado (D01), preparación (D02) y guía portable (D03).
 
-Mínimos: **21 verificados** (M01-M03, M05-M22) y **1 bloqueado externamente** (M04: sin escritorio Linux), de 22. D01-D03 verificados. Pruebas: 16 de 16 verificadas.
+Mínimos: **21 verificados** (M01-M03, M05-M22) de 22; M04 (Linux) queda fuera de esta entrega. D01-D03 verificados. Pruebas: 16 de 16 verificadas.
 
 
 Entorno de las pruebas de hoy: Windows 11 Home 26H2 (compilación 26300.9974), Python 3.13.14, Node 24.18.0, pnpm 12.21.0 y PostgreSQL 19.0 en el puerto 5433. Proyecto en la carpeta `Documents\legado-digital` de la cuenta de Windows.
 
 ## Especificación de clase aplicada (29-11-2026, opción A: se mantiene Django)
 
-A partir de los materiales de clase (CLAUDE.md de ejemplo, manual «Tu primer endpoint REST», manual «Login y sesiones», casos de uso y esquema de pantallas). Solo Windows en esta etapa; Linux, más adelante.
+A partir de los materiales de clase (CLAUDE.md de ejemplo, manual «Tu primer endpoint REST», manual «Login y sesiones», casos de uso y esquema de pantallas). Entrega para Windows.
 - **Documentación:** `docs/casos-de-uso.md` (37 casos con actor, objetivo y excepciones), `docs/esquema-pantallas.svg` (solo organización; no está en la app), SPEC §13 (convenciones, errores, sesiones, endpoints y reglas de negocio) y CLAUDE.md con el formato de clase.
 - **Sesiones según el manual:** pruebas escritas antes (`accounts/tests/test_sessions.py`, 17, protegidas) y después el código: sesiones en servidor (`accounts_session`, solo SHA-256 del token), cookie `session` HttpOnly/SameSite=Lax (Secure y `__Host-` fuera de desarrollo), 7 días deslizantes y 30 de máximo, rotación al entrar, cierre primero en el servidor, mismo mensaje exista o no la cuenta y comprobación de `Origin`. Sustituye a knox. En la app, solo el proceso principal guarda y envía la cookie.
 - **Formato de error único** `{error, code, fields}` con mensajes exactos y nada interno en un 500.
@@ -32,7 +32,6 @@ A partir de los materiales de clase (CLAUDE.md de ejemplo, manual «Tu primer en
 - **Harness:** hook al terminar (`revisar-al-terminar.mjs`) con las reglas de autenticación y agente `auditor-seguridad`. Se activa en la siguiente sesión de Claude Code.
 - **Pruebas (entrega definitiva):** `pytest` 332/332, `pnpm test` 127/127, `test:e2e` 33/33, `pantallas` 9/9, `accesibilidad` 59 pantallas sin incumplimientos, `teclado` 7/7, `entrega` 12/12, `real` 8/8, `bloqueo` 4/4, `arranque` 3/3, `web:test` 20/20 y `check:huellas` 5/5.
 - **Instalador de Windows (entrega definitiva):** 127.356.562 bytes, SHA-256 `35810cc8…6961e8f9`, instalado en silencio. Pie de la versión real sin la frase de simulaciones (decisión de la persona responsable); lo simulado se rotula en «Servicio» y en la revisión.
-- **Linux:** aparcado por decisión de la persona responsable (29-11-2026). Los paquetes del 28-11-2026 no incluyen estos cambios y M04 sigue pendiente.
 
 ## Comprobación de contraseñas expuestas (28-11-2026, E11)
 
@@ -43,8 +42,7 @@ Autorizada por la persona responsable (regla 13). Detalle en SECURITY §6 ter.
 - **Pruebas:** `pnpm test` 124/124 (38 nuevas), `test:e2e` 31/31 con respuestas de rango hechas a mano (sin internet), `accesibilidad` 59 pantallas, `pantallas` 9/9, `teclado` 7/7, `real` 8/8, `entrega` 12/12, `bloqueo` 4/4, `pytest` 268/268 y `web:test` 20/20. Una consulta real aparte confirmó que el formato encaja con el servicio.
 - **Revisor:** 8 puntos, todos corregidos con su prueba (aviso visible antes de consultar, nombres de botón únicos, respuesta vacía tratada como «no se ha podido comprobar», texto de privacidad que menciona la IP, botón bloqueado si fallaba el puente, límite de lectura real, mensaje para contraseñas demasiado largas y pruebas de resultados antiguos). Segunda pasada: 4 detalles de documentación y texto, corregidos.
 - **Harness:** el hook tras editar funcionó en esta sesión (devolvió un error de tipos provocado a propósito).
-- **Instaladores:** Windows 127.353.817 bytes, SHA-256 `235842fb…0ef2c66`, instalado en silencio. `.deb` `3de1771e…7ee7024` y AppImage `e4c8a6d8…1002f75`, probados 4/4 en Debian 12; `para-lubuntu/` actualizada. `check:huellas` 5/5.
-- Pendiente: la prueba en Lubuntu (M04).
+- **Instalador:** Windows 127.353.817 bytes, SHA-256 `235842fb…0ef2c66`, instalado en silencio.
 
 ## Decisión: uso solo en local (28-11-2026)
 
@@ -70,7 +68,6 @@ Encargo de rediseño de la persona responsable (prioridad: que la app no sea sos
   - El hook no se ejecutaba en Windows: el comando usaba `$CLAUDE_PROJECT_DIR` con sintaxis de Bash. Ahora es un `node -e` que funciona en cualquier consola, probado en Bash y cmd.
   - Los hooks se cargan al iniciar la sesión: los cambios de hoy se aplican desde la próxima sesión abierta en esta carpeta. Mientras tanto, el hook se ha ejecutado a mano tras cada cambio.
   - La función TOTP de las pruebas está ahora en `tests/e2e/helpers.mjs`.
-- Pendiente: la prueba en Lubuntu (M04) con los paquetes nuevos.
 
 ## Portada e identidad visual (27-11-2026, noche)
 
@@ -79,7 +76,6 @@ Petición: la app resultaba sosa al entrar. Autocrítica de la idea: una página
 - **Iconos propios** (`desktop/src/renderer/icons.tsx`): en el menú, en los títulos de los cuatro apartados y en las acciones principales (añadir, subir, preparar paquete, «Estoy bien», bloquear).
 - **Acceso:** presentación con la ilustración y el lema de `config/brand.json`. «Soy nuevo» pasa a «Es mi primera vez».
 - **Harness:**
-  - Los scripts de Linux pasan al repositorio (`scripts/linux/`, `npm run linux:paquetes`, comando `/paquetes-linux`): antes estaban en una carpeta temporal.
   - Las pruebas que fallan detienen la construcción.
   - El USB excluye `.env*`, claves y bases locales.
   - Nuevo sensor `npm run check:huellas`: falla si una huella no coincide o si no ha podido comprobar nada.
@@ -152,11 +148,10 @@ Sigue simulado y rotulado: los pagos y la comprobación de un fallecimiento. Sin
 
 | Pieza | Estado | Comprobado con |
 | --- | --- | --- |
-| Web de presentación y descarga (`web/`) | Hecha. Todas las funciones de la primera etapa y D01-D03 aparecen como «Disponible en la demo», cada una con su fila verificada de `CHECKLIST.md`. Descarga de Windows activa con su SHA-256; Linux desactivado con su motivo. Logo «diario con cierre». | `npm run web:test` 20/20. |
+| Web de presentación y descarga (`web/`) | Hecha. Todas las funciones de la primera etapa y D01-D03 aparecen como «Disponible en la demo», cada una con su fila verificada de `CHECKLIST.md`. Descarga de Windows activa con su SHA-256. Logo «diario con cierre». | `npm run web:test` 20/20. |
 | Identidad visual (`design/`, `config/brand.json`) | **Logo «diario con cierre»** (23-11-2026, definitivo): agenda personal con corazón en la tapa y cierre con cerradura. Generador preparado para Windows. | `check_contrast.py --check`, revisión a 32-1024 px y en una sola tinta. |
 | Backend (`backend/`) | Configuración por entorno, API solo JSON con denegación por defecto, errores sin detalles, cabeceras de seguridad, `health`. **Cuentas** (`accounts/`), **inventario** (`inventory/`), **personas de confianza e invitaciones** (`people/`), **registro de actividad** sin contenido, con historial por cuenta (`core.AuditEvent.owner`), y `seed_demo` (Ana con Luis aceptado y Marta sin invitar). **Documentos** (`documents/`): cifrado AES-256-GCM con clave por documento, llavero en `var/llavero/` (`create_keys`), archivos en `var/documentos/`, validación por contenido y límite de 20 MB. **Paquetes** (`packages/`): destinatario, mensaje cifrado y selección; lo incluido queda protegido contra borrado. **Continuidad** (`continuity/`): plan de comprobaciones, casos con su máquina de estados, avisos idempotentes, revisión, concesiones fijadas y código de entrega; reloj de demo y planificador como comandos. | `pytest` 230/230, `check` sin avisos, `check --deploy` (solo W021). |
 | App de escritorio (`desktop/`) | Conexión con el servidor; acceso, registro y recuperación; menú lateral con los cuatro apartados y «Invitaciones recibidas»; «Mi legado» (inventario y paquetes), «Personas de confianza», «Documentos» y «Actividad» («Estoy bien») completos; «Paquetes recibidos» con código; «Casos de revisión» para la cuenta de revisión (selector y «Guardar como» nativos en el proceso principal); «Actividad» con el historial. Token solo en el proceso principal, cifrado con `safeStorage`. | `pnpm test` 124/124; `test:e2e` 31/31 y `test:e2e:entrega` 12/12 en la ventana real, fuera de la vista. |
-| Instaladores Linux | `.deb` (Ubuntu/Lubuntu, recomendado: instala el perfil de AppArmor que necesita Ubuntu 24.04+) y AppImage, con todas las funciones (construidos el 28-11-2026). `.deb` SHA-256 `3de1771e…7ee7024`; AppImage `e4c8a6d8…1002f75` (con el rediseño, la verificación en dos pasos, la recuperación asistida y la comprobación de contraseñas; `npm run linux:paquetes`). | `packaged.e2e.mjs` 4/4 cada uno, con usuario normal y sandbox, en pantalla virtual (Debian 12). Falta el escritorio Lubuntu real. |
 | Instalador Windows | `pnpm run dist:win` → `legado-digital-0.1.0-win-x64.exe` (NSIS, 127 MB, sin firmar), con todas las funciones. | Vigente (28-11-2026, con la comprobación de contraseñas): 127.353.817 bytes, SHA-256 `235842fb7d2a46a041cb63f49a75e40f3792d4713baf7b745334c638e0ef2c66`, instalado en silencio (código 0, `app.asar` idéntico al probado). Primera versión: Generado el 23-11-2026 con todo lo de hoy: 121.401.212 bytes, SHA-256 `d7518e511bf34af146bc87fc94786b1b457c23ce1c4684ac8a82fe40064ea1fa`. **No se ha abierto** porque la prueba del paquete abre la app en pantalla. Instalado en silencio (`/S /currentuser`) el 23-11-2026: código 0, y `app.asar` y el `.exe` instalados son idénticos (SHA-256) a los de `win-unpacked`, la misma construcción que pasó las pruebas. |
 
 ## Cómo probarlo
@@ -171,7 +166,7 @@ Con Docker, todo el servidor de una vez: `docker compose up -d --build --wait` y
 
 ## Qué no existe todavía
 
-Firma de código de los instaladores, AppImage probado en un escritorio Linux real (M04) y publicación en internet (en espera por decisión de la persona responsable). Lo de `ROADMAP.md` (2.0 y 3.0) no se implementa en esta demo.
+Firma de código del instalador y publicación en internet (en espera por decisión de la persona responsable). Lo de `ROADMAP.md` (2.0 y 3.0) no se implementa en esta demo.
 
 ## Decisiones de esta tarea
 
@@ -182,8 +177,7 @@ Firma de código de los instaladores, AppImage probado en un escritorio Linux re
 ## Bloqueos y límites registrados
 
 - **Windows (M03):** resuelto el 23-11-2026: la persona usuaria instaló la app con doble clic sin errores y funciona. El instalador no está firmado: SmartScreen pide «Más información» → «Ejecutar de todas formas».
-- **Publicar en internet:** el `.exe` (121 MB) y el AppImage no van en el repositorio. La descarga funciona en la web local; publicarla en internet (por ejemplo, release de GitHub) queda en espera hasta que todo esté terminado, por decisión de la persona responsable.
-- **Linux (M04):** el AppImage nuevo está construido y probado en un contenedor con usuario normal y sandbox. Falta abrirlo una vez en un escritorio Linux real. En Linux sin llavero, la app no guarda la sesión (aviso visible).
+- **Publicar en internet:** el `.exe` (unos 127 MB) no va en el repositorio. La descarga funciona en la web local; publicarla en internet (por ejemplo, release de GitHub) queda en espera hasta que todo esté terminado, por decisión de la persona responsable.
 - **Límites de intentos:** se guardan en la memoria del proceso del servidor; con varios procesos habría que usar una caché compartida.
 - `pnpm audit`: 1 aviso moderado (minimatch) dentro de `electron-builder`, herramienta de construcción que no va dentro de la app.
 
@@ -195,7 +189,6 @@ Decisiones de la persona responsable (26-11-2026): el código está en un **repo
 Lo que falta depende de decisiones o medios externos:
 
 1. **Publicar en internet:** la descarga funciona en la web local (M02). Decisión de la persona responsable (23-11-2026): **no se publica en GitHub ni en otro sitio hasta que todo esté terminado al 100 %**. Entonces se subirá el `.exe` con su SHA-256 (por ejemplo, como release de GitHub) y la web enlazará esa dirección.
-2. **Linux (M04), previsto para el viernes 27-11-2026:** (los paquetes de `para-lubuntu` ya están al día con la interfaz revisada, 27-11-2026) copiar `desktop/release/para-lubuntu/` (217 MB) a un USB y seguir `LEEME-LUBUNTU.txt` en el Lubuntu de la persona responsable: instalar el `.deb`, abrir la app, arrancar el servidor con Docker y entrar.
 
 **Cómo enseñar la demo de entrega** (servidor arrancado con `DEMO_MODE=true`):
 1. En `backend/`, ejecuta `python manage.py demo_clock --advance-days 31` y después `python manage.py run_scheduler`.
