@@ -11,7 +11,7 @@ from continuity import services as continuity
 from core.models import record
 from documents import crypto
 from documents.views import INTEGRITY, KEY_UNAVAILABLE
-from people.models import TrustedPerson
+from people.repositories import people_of
 
 from . import services
 
@@ -23,7 +23,7 @@ class PreviewView(APIView):
     http_method_names = ["get", "head", "options"]
 
     def get(self, request, person_pk):
-        person = get_object_or_404(TrustedPerson.objects.filter(owner=request.user), pk=person_pk)
+        person = get_object_or_404(people_of(request.user), pk=person_pk)
         try:
             body = services.projection(request.user, person)
         except crypto.KeyringError:

@@ -11,7 +11,7 @@ from rest_framework.views import APIView
 
 from core.models import record
 
-from . import email_verification, mfa, recovery
+from . import email_verification, mfa, recovery, repositories
 from . import sessions as sesiones
 from .models import User
 from .reset import send_reset_email, user_for_code
@@ -118,7 +118,7 @@ class LoginView(PublicAuthView):
         user = authenticate(request, username=email, password=serializer.validated_data["password"])
         if user is None:
             # Mismo mensaje exista o no la cuenta. Si existe, la persona verá el intento en «Actividad».
-            target = User.objects.filter(email=email).first()
+            target = repositories.user_by_email(email)
             if target is not None:
                 record("sesion.intento_fallido", actor=target)
             return Response(
@@ -151,7 +151,7 @@ class LoginMfaView(PublicAuthView):
                 status=status.HTTP_400_BAD_REQUEST,
             )
         with transaction.atomic():
-            user = User.objects.select_for_update().get(pk=found.pk)  # dos peticiones a la vez no aceptan el mismo código
+            user = repositories.lock_user(found.pk)  # dos peticiones a la vez no aceptan el mismo código
             _, error = check_second_factor(user, serializer.validated_data["code"])
         if error is not None:
             return error
@@ -283,7 +283,7 @@ class PasswordResetRequestView(PublicAuthView):
     def post(self, request):
         serializer = PasswordResetRequestSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        user = User.objects.filter(email=serializer.validated_data["email"], is_active=True).first()
+        user = repositories.active_user_by_email(serializer.validated_data["email"])
         if user is not None and user.has_usable_password():
             send_reset_email(user)
             record("contrasena.recuperacion_pedida", actor=user)
@@ -337,7 +337,7 @@ class RecoverView(PublicAuthView):
         serializer = RecoverSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         data = serializer.validated_data
-        user = User.objects.filter(email=data["email"], is_active=True).first()
+        user = repositories.active_user_by_email(data["email"])
         if user is None or not recovery.matches(user, data["recovery_code"]):
             if user is not None:
                 record("contrasena.recuperacion_fallida", actor=user)
@@ -459,7 +459,7 @@ class MfaConfirmView(MfaBaseView):
         serializer = MfaCodeSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         with transaction.atomic():
-            locked = User.objects.select_for_update().get(pk=user.pk)
+            locked = repositories.lock_user(user.pk)
             codes = mfa.confirm_setup(locked, serializer.validated_data["code"])
             if codes is not None:
                 # Las sesiones abiertas antes no pasaron el segundo factor: se cierran todas menos esta.
@@ -484,7 +484,7 @@ class MfaDisableView(MfaBaseView):
         if not user.check_password(serializer.validated_data["current_password"]):
             return self.wrong_password(user)
         with transaction.atomic():
-            locked = User.objects.select_for_update().get(pk=user.pk)
+            locked = repositories.lock_user(user.pk)
             _, error = check_second_factor(locked, serializer.validated_data["code"])
             if error is None:
                 mfa.disable(locked)
@@ -508,7 +508,7 @@ class MfaBackupCodesView(MfaBaseView):
         if not user.check_password(serializer.validated_data["current_password"]):
             return self.wrong_password(user)
         with transaction.atomic():
-            locked = User.objects.select_for_update().get(pk=user.pk)
+            locked = repositories.lock_user(user.pk)
             _, error = check_second_factor(locked, serializer.validated_data["code"])
             codes = mfa.new_backup_codes(locked) if error is None else None
         if error is not None:
@@ -543,10 +543,8 @@ class MfaRecoveryReviewListView(APIView):
     def get(self, request):
         from continuity import clock
 
-        from .models import MfaRecoveryRequest
-
         now = clock.now()
-        items = MfaRecoveryRequest.objects.filter(state=MfaRecoveryRequest.State.PENDIENTE).exclude(user=request.user).select_related("user")
+        items = repositories.pending_mfa_recoveries(request.user)
         return Response(
             [
                 {

@@ -26,3 +26,8 @@ def invitation_by_code_hash(code_hash: str, *, lock: bool = False):
 def trusted_by(user):
     """Titulares que han elegido a esta cuenta como persona de confianza (invitaciones aceptadas)."""
     return TrustedPerson.objects.filter(linked_user=user, status=TrustedPerson.Status.ACEPTADA).select_related("owner")
+
+
+def owners_linked_to(user) -> set[int]:
+    """Titulares que tienen a esta cuenta como persona de confianza (cualquier estado): no puede revisar sus casos."""
+    return set(TrustedPerson.objects.filter(linked_user=user).values_list("owner_id", flat=True))

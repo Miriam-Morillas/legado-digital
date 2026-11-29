@@ -3,7 +3,6 @@
 import logging
 from urllib.parse import quote
 
-from django.db.models import Count
 from django.http import HttpResponse
 from rest_framework import serializers, status
 from rest_framework.permissions import BasePermission, IsAuthenticated
@@ -16,10 +15,10 @@ from core.models import record
 from documents import crypto
 from documents.validation import KINDS, clean_filename
 from documents.views import INTEGRITY, KEY_UNAVAILABLE, aad_for
-from people.models import TrustedPerson
+from people import repositories as people_repositories
 
-from . import clock, services
-from .models import OPEN_STATES, ContinuityCase, GrantItem
+from . import clock, repositories, services
+from .models import OPEN_STATES, ContinuityCase
 
 logger = logging.getLogger(__name__)
 S = ContinuityCase.State
@@ -62,7 +61,7 @@ class ContinuityView(APIView):
     def body(self, request):
         plan = services.plan_for(request.user)
         open_case = services.open_case(request.user)
-        history = ContinuityCase.objects.filter(owner=request.user).exclude(state__in=OPEN_STATES)[:10]
+        history = repositories.closed_cases_of(request.user, OPEN_STATES)
         return {
             "now": iso(clock.now()),
             "demo_clock": bool(clock.offset()),
@@ -122,13 +121,11 @@ class ReviewListView(APIView):
     def get(self, request):
         me = request.user
         cases = (
-            ContinuityCase.objects.filter(state__in=REVIEW_STATES)
-            .select_related("owner", "owner__checkin_plan")
-            .annotate(notices_sent=Count("notices"))
+            repositories.cases_in_review(REVIEW_STATES)
         )
         # Misma regla que services.reviewer_may_review, en una sola consulta para toda la lista:
         # ni el titular ni alguien que sea persona de confianza suya revisa su caso.
-        linked_owners = set(TrustedPerson.objects.filter(linked_user=me).values_list("owner_id", flat=True))
+        linked_owners = people_repositories.owners_linked_to(me)
         visible = [
             c for c in cases
             if me.role == "revisor" and c.owner_id != me.pk and c.owner_id not in linked_owners
@@ -143,7 +140,7 @@ class ReviewActionView(APIView):
     action = ""
 
     def post(self, request, pk):
-        if not ContinuityCase.objects.filter(pk=pk, state__in=REVIEW_STATES).exists():
+        if not repositories.case_in_review_exists(pk, REVIEW_STATES):
             return Response({"error": "not_found", "detail": "No existe."}, status=404)
         try:
             if self.action == "take":
@@ -250,7 +247,7 @@ class ReceivedDocumentView(APIView):
 
     def get(self, request, pk, doc_pk):
         grant = unlocked_grant(request, pk)
-        item = GrantItem.objects.filter(grant=grant, document_id=doc_pk).select_related("document").first() if grant else None
+        item = repositories.grant_document(grant, doc_pk) if grant else None
         if item is None:
             return Response({"error": "not_found", "detail": "No existe."}, status=404)
         doc = item.document

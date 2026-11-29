@@ -8,10 +8,10 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from accounts.throttles import IPScopedThrottle
-from inventory.models import InventoryItem
+from inventory.repositories import items_of
 
-from . import feeds, services
-from .models import Alert, FeedSync, Source
+from . import feeds, repositories, services
+from .models import Source
 
 STALE_AFTER = timedelta(days=2)
 LIMIT = 40
@@ -22,7 +22,7 @@ def iso(value):
 
 
 def sources_state():
-    states = {s.source: s for s in FeedSync.objects.all()}
+    states = repositories.feed_states()
     out = []
     now = timezone.now()
     for value, label in Source.choices:
@@ -48,11 +48,11 @@ class AlertListView(APIView):
 
     def get(self, request):
         source = request.query_params.get("source")
-        alerts = Alert.objects.all()
+        alerts = repositories.all_alerts()
         if source in Source.values:
             alerts = alerts.filter(source=source)
         alerts = list(alerts[:LIMIT])
-        items = list(InventoryItem.objects.filter(owner=request.user)) if request.user.role == "titular" else []
+        items = list(items_of(request.user)) if request.user.role == "titular" else []
         body = {
             "sources": sources_state(),
             "alerts": [

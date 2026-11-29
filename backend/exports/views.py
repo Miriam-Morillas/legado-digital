@@ -21,18 +21,19 @@ from rest_framework.views import APIView
 from accounts.permissions import IsTitular
 from accounts.throttles import IPScopedThrottle
 from continuity import clock
-from continuity.models import CheckinPlan, ContinuityCase
+from continuity import repositories as continuity_repositories
 from contracts.views import contract_body, contract_for
-from core.models import AuditEvent, record
+from core.models import record
+from core.repositories import events_of
 from core.views import EVENT_LABELS
 from documents import crypto
-from documents.models import Document
+from documents.repositories import documents_of
 from documents.validation import clean_filename
 from documents.views import INTEGRITY, KEY_UNAVAILABLE, aad_for
-from inventory.models import InventoryItem
-from packages.models import Package
+from inventory.repositories import items_of
+from packages.repositories import packages_of
 from packages.serializers import read_message
-from people.models import TrustedPerson
+from people.repositories import people_of
 
 logger = logging.getLogger(__name__)
 
@@ -74,14 +75,14 @@ class ExportView(APIView):
         files = []
         try:
             docs = []
-            for d in Document.objects.filter(owner=user).order_by("id"):
+            for d in documents_of(user).order_by("id"):
                 data = crypto.decrypt(d.path.read_bytes(), aad_for(d))
                 name = f"documentos/{d.id}-{clean_filename(d.original_name) or 'documento.' + d.kind}"
                 files.append((name, data))
                 docs.append({"id": d.id, "title": d.title, "description": d.description, "original_name": d.original_name,
                              "type": d.get_kind_display(), "size": d.size, "created_at": iso(d.created_at), "file": name})
             packages = []
-            for p in Package.objects.filter(owner=user).select_related("recipient").prefetch_related("items"):
+            for p in packages_of(user).prefetch_related("items"):
                 packages.append({
                     "title": p.title,
                     "recipient": p.recipient.name if p.recipient else None,
@@ -97,7 +98,7 @@ class ExportView(APIView):
             logger.error("Exportación rechazada: un documento no supera la comprobación de integridad.")
             return Response(INTEGRITY, status=500)
 
-        plan = CheckinPlan.objects.filter(owner=user).first()
+        plan = continuity_repositories.plan_of(user)
         data = {
             "formato": "legado-digital-exportacion",
             "version": 1,
@@ -107,24 +108,24 @@ class ExportView(APIView):
                 {"id": i.id, "name": i.name, "category": i.get_category_display(), "service_url": i.service_url,
                  "instructions": i.instructions, "action": i.get_action_display(), "responsible": i.responsible,
                  "access_hint": i.access_hint, "last_reviewed_on": iso(i.last_reviewed_on)}
-                for i in InventoryItem.objects.filter(owner=user).order_by("id")
+                for i in items_of(user).order_by("id")
             ],
             "personas_de_confianza": [
                 {"name": p.name, "email": p.email, "relationship": p.relationship, "can_receive": p.can_receive,
                  "status": p.get_status_display()}
-                for p in TrustedPerson.objects.filter(owner=user).order_by("id")
+                for p in people_of(user).order_by("id")
             ],
             "documentos": docs,
             "paquetes": packages,
             "comprobaciones": {
                 "interval_days": plan.interval_days if plan else None,
                 "last_confirmed_at": iso(plan.last_confirmed_at) if plan else None,
-                "cases": [{"state": c.get_state_display(), "opened_at": iso(c.opened_at)} for c in ContinuityCase.objects.filter(owner=user)],
+                "cases": [{"state": c.get_state_display(), "opened_at": iso(c.opened_at)} for c in continuity_repositories.cases_of(user)],
             },
             "servicio": contract_body(contract_for(user)),
             "historial": [
                 {"fecha": iso(e.created_at), "accion": EVENT_LABELS.get(e.action, e.action)}
-                for e in AuditEvent.objects.filter(owner=user).iterator()  # completo: es una copia de los datos propios
+                for e in events_of(user).iterator()  # completo: es una copia de los datos propios
             ],
         }
         buf = io.BytesIO()

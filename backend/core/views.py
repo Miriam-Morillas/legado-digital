@@ -6,7 +6,7 @@ from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from .models import AuditEvent
+from . import repositories
 
 
 def in_package_conflict(obj, what: str) -> Response:
@@ -141,7 +141,7 @@ class MyEventsView(APIView):
 
     def get(self, request):
         # Los 100 más recientes (la app lo indica); el historial completo va en la exportación.
-        events = AuditEvent.objects.filter(owner=request.user)[:100]
+        events = repositories.events_of(request.user)[:100]
         body = [
             {
                 "id": e.id,

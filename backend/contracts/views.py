@@ -15,7 +15,8 @@ from accounts.throttles import IPScopedThrottle
 from continuity import clock
 from core.models import record
 
-from .models import InsurerMember, Policy, ServiceContract
+from . import repositories
+from .models import Policy, ServiceContract
 
 CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"
 
@@ -30,8 +31,7 @@ def iso(dt):
 
 
 def contract_for(user) -> ServiceContract:
-    contract, _ = ServiceContract.objects.get_or_create(holder=user)
-    return refresh_status(contract)
+    return refresh_status(repositories.contract_of(user))
 
 
 def refresh_status(contract: ServiceContract) -> ServiceContract:
@@ -102,7 +102,7 @@ class ActivatePolicyView(APIView):
         s = CodeSerializer(data=request.data)
         s.is_valid(raise_exception=True)
         with transaction.atomic():
-            policy = Policy.objects.select_for_update().filter(code_hash=hash_code(s.validated_data["code"]), contract__isnull=True).first()
+            policy = repositories.free_policy_by_code_hash(hash_code(s.validated_data["code"]), lock=True)
             if policy is None:
                 return Response({"error": "invalid_code", "detail": "El código no es válido o ya se ha usado."}, status=404)
             c = contract_for(request.user)
@@ -155,7 +155,7 @@ class InsurerPoliciesView(APIView):
 
     def get(self, request):
         org = self.org(request)
-        policies = Policy.objects.filter(organization=org).select_related("contract")
+        policies = repositories.policies_of(org)
         return Response({"organization": org.name, "policies": [policy_body(p) for p in policies]}, headers={"Cache-Control": "no-store"})
 
     def post(self, request):
@@ -166,7 +166,7 @@ class InsurerPoliciesView(APIView):
         code = "-".join(raw[i : i + 4] for i in range(0, 12, 4))
         try:
             with transaction.atomic():
-                p = Policy.objects.create(organization=org, reference=s.validated_data["reference"].upper(), code_hash=hash_code(code), created_at=clock.now())
+                p = repositories.create_policy(org, s.validated_data["reference"].upper(), hash_code(code), clock.now())
         except IntegrityError:
             return Response({"reference": ["Ya existe una póliza con esa referencia en tu organización."]}, status=status.HTTP_400_BAD_REQUEST)
         record("aseguradora.poliza_creada", actor=request.user, target=p)

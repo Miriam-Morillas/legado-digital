@@ -6,7 +6,7 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from . import content
+from . import content, repositories
 from .models import GuidanceTask
 
 
@@ -41,12 +41,12 @@ class TaskListView(APIView):
     http_method_names = ["get", "post", "head", "options"]
 
     def get(self, request):
-        return Response([task_data(t) for t in GuidanceTask.objects.filter(user=request.user)])
+        return Response([task_data(t) for t in repositories.tasks_of(request.user)])
 
     def post(self, request):
         s = TaskCreateSerializer(data=request.data)
         s.is_valid(raise_exception=True)
-        task, created = GuidanceTask.objects.get_or_create(user=request.user, topic=s.validated_data["topic"])
+        task, created = repositories.get_or_create_task(request.user, s.validated_data["topic"])
         return Response(task_data(task), status=status.HTTP_201_CREATED if created else status.HTTP_200_OK)
 
 
