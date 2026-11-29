@@ -342,7 +342,7 @@ def decide_recovery(req_id: int, reviewer, approve: bool, evidence: str):
             req.save(update_fields=["state", "decided_at", "reviewer", "evidence"])
             if approve:
                 disable(user)
-                user.auth_token_set.all().delete()
+                user.sessions.all().delete()
     if annulled:  # fuera de la transacción: la anulación ya está guardada
         raise PermissionError("La cuenta ha cambiado su contraseña o su verificación desde la solicitud: queda anulada.")
     if approve:

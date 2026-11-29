@@ -6,10 +6,10 @@ import pytest
 from django.core import mail
 from django.test import override_settings
 from django.utils import timezone
-from knox.models import AuthToken
 from rest_framework.test import APIClient
 
-from accounts.models import User
+from accounts import sessions
+from accounts.models import Session, User
 from accounts.reset import make_code, user_for_code
 from core.models import AuditEvent
 
@@ -31,12 +31,12 @@ def post(path, data, client=None):
 
 
 class TestRegister:
-    def test_creates_titular_and_returns_token(self):
+    def test_creates_titular_and_opens_a_cookie_session(self):
         r = post(REGISTER, {"email": " Nueva@Prueba.TEST ", "display_name": "Nueva", "password": PASSWORD})
         assert r.status_code == 201
         body = r.json()
         assert body["user"] == {"id": body["user"]["id"], "email": "nueva@prueba.test", "display_name": "Nueva", "role": "titular"}
-        assert body["token"].startswith("ld_")
+        assert "token" not in body and r.cookies[sessions.cookie_name()].value  # el token solo va en la cookie
         assert r["Cache-Control"] == "no-store"
         user = User.objects.get(email="nueva@prueba.test")
         assert user.password.startswith("argon2")
@@ -66,23 +66,23 @@ class TestRegister:
 
 
 class TestLoginLogout:
-    def test_login_returns_opaque_token_stored_only_as_hash(self, make_user):
+    def test_login_opens_a_session_stored_only_as_hash(self, make_user):
         user = make_user("ana")
         r = post(LOGIN, {"email": "ANA@prueba.test", "password": PASSWORD})
         assert r.status_code == 200
-        token = r.json()["token"]
-        assert len(token) >= 60
-        stored = AuthToken.objects.get(user=user)
-        assert stored.digest != token and token not in stored.digest
-        assert stored.expiry > timezone.now()
+        token = r.cookies[sessions.cookie_name()].value
+        assert len(token) >= 43
+        stored = Session.objects.get(user=user)
+        assert stored.id == sessions.hash_token(token) and token not in stored.id
+        assert stored.expires_at > timezone.now()
         assert AuditEvent.objects.filter(actor=user, action="sesion.iniciada").exists()
 
     def test_wrong_password_and_unknown_user_give_same_answer(self, make_user):
         user = make_user("ana")
         wrong = post(LOGIN, {"email": "ana@prueba.test", "password": "otra-clave-incorrecta"})
         unknown = post(LOGIN, {"email": "nadie@prueba.test", "password": "otra-clave-incorrecta"})
-        assert wrong.status_code == unknown.status_code == 400
-        assert wrong.json() == unknown.json() == {"error": "invalid_credentials", "detail": "Correo o contraseña incorrectos."}
+        assert wrong.status_code == unknown.status_code == 401
+        assert wrong.json() == unknown.json() == {"error": "Correo o contraseña incorrectos.", "code": "invalid_credentials"}
         assert "token" not in wrong.json()
         assert AuditEvent.objects.filter(actor=user, action="sesion.intento_fallido").count() == 1
 
@@ -90,12 +90,12 @@ class TestLoginLogout:
         user = make_user("ana")
         user.is_active = False
         user.save()
-        assert post(LOGIN, {"email": user.email, "password": PASSWORD}).status_code == 400
+        assert post(LOGIN, {"email": user.email, "password": PASSWORD}).status_code == 401
 
     def test_me_requires_valid_token(self, make_user, client_for):
         assert APIClient().get(ME).status_code == 401
         bad = APIClient()
-        bad.credentials(HTTP_AUTHORIZATION="Token ld_noesuntokenvalido0000000000000000000000000000000000000000000000")
+        bad.cookies[sessions.cookie_name()] = "noesunasesionvalida0000000000000000000000000"
         assert bad.get(ME).status_code == 401
         client = client_for(make_user("ana"))
         r = client.get(ME)
@@ -107,7 +107,7 @@ class TestLoginLogout:
         client = client_for(user)
         assert client.post(LOGOUT).status_code == 204
         assert client.get(ME).status_code == 401
-        assert not AuthToken.objects.filter(user=user).exists()
+        assert not Session.objects.filter(user=user).exists()
         assert AuditEvent.objects.filter(actor=user, action="sesion.cerrada").exists()
 
     def test_logout_only_closes_that_session(self, make_user, client_for):
@@ -127,18 +127,18 @@ class TestLoginLogout:
     def test_expired_token_is_rejected_and_deleted(self, make_user, client_for):
         user = make_user("ana")
         client = client_for(user)
-        AuthToken.objects.filter(user=user).update(expiry=timezone.now() - timedelta(seconds=1))
+        Session.objects.filter(user=user).update(expires_at=timezone.now() - timedelta(seconds=1))
         assert client.get(ME).status_code == 401
-        assert not AuthToken.objects.filter(user=user).exists()
+        assert not Session.objects.filter(user=user).exists()
 
     def test_token_never_lives_beyond_max_ttl(self, make_user, client_for):
         user = make_user("ana")
         client = client_for(user)
-        AuthToken.objects.filter(user=user).update(created=timezone.now() - timedelta(days=7, minutes=1))
-        # Aunque su caducidad deslizante (2 h) no haya llegado, a los 7 días se rechaza y se borra.
+        Session.objects.filter(user=user).update(created_at=timezone.now() - timedelta(days=30, minutes=1))
+        # Aunque su caducidad deslizante (7 días) no haya llegado, a los 30 días se rechaza y se borra.
         r = client.get(ME)
         assert r.status_code == 401
-        assert not AuthToken.objects.filter(user=user).exists()
+        assert not Session.objects.filter(user=user).exists()
 
     def test_old_sessions_are_revoked_beyond_limit(self, make_user, client_for):
         from django.core.cache import cache
@@ -148,14 +148,14 @@ class TestLoginLogout:
         for _ in range(11):
             cache.clear()  # aquí no se prueba el límite de intentos
             clients.append(client_for(user))
-        assert AuthToken.objects.filter(user=user).count() == 10
+        assert Session.objects.filter(user=user).count() == 10
         assert clients[0].get(ME).status_code == 401
         assert clients[-1].get(ME).status_code == 200
 
     def test_public_endpoints_ignore_stale_token(self, make_user):
         make_user("ana")
         client = APIClient()
-        client.credentials(HTTP_AUTHORIZATION="Token caducado")
+        client.cookies[sessions.cookie_name()] = "caducado"
         assert client.post(LOGIN, {"email": "ana@prueba.test", "password": PASSWORD}, format="json").status_code == 200
         assert client.get("/api/v1/health/").status_code == 200
 
@@ -164,7 +164,7 @@ class TestThrottling:
     def test_repeated_failures_against_one_account_are_limited(self, make_user):
         make_user("ana")
         codes = [post(LOGIN, {"email": "ana@prueba.test", "password": f"incorrecta-{i}-xxxx"}).status_code for i in range(6)]
-        assert codes[:5] == [400] * 5
+        assert codes[:5] == [401] * 5
         assert codes[5] == 429
         # El bloqueo también afecta a la contraseña correcta mientras dura.
         assert post(LOGIN, {"email": "ana@prueba.test", "password": PASSWORD}).status_code == 429
@@ -200,7 +200,7 @@ class TestPasswordReset:
         r = post(CONFIRM, {"code": code, "new_password": new_password})
         assert r.status_code == 200, r.content
         assert session.get(ME).status_code == 401
-        assert post(LOGIN, {"email": user.email, "password": PASSWORD}).status_code == 400
+        assert post(LOGIN, {"email": user.email, "password": PASSWORD}).status_code == 401
         assert post(LOGIN, {"email": user.email, "password": new_password}).status_code == 200
         again = post(CONFIRM, {"code": code, "new_password": "una-tercera-clave-larga"})
         assert again.status_code == 400
@@ -278,7 +278,7 @@ class TestMyAccount:
         assert ok.status_code == 200 and "otras sesiones" in ok.json()["detail"]
         assert here.get(ME).status_code == 200  # esta sesión sigue
         assert other.get(ME).status_code == 401  # la otra se ha cerrado
-        assert post(LOGIN, {"email": user.email, "password": PASSWORD}).status_code == 400
+        assert post(LOGIN, {"email": user.email, "password": PASSWORD}).status_code == 401
         assert post(LOGIN, {"email": user.email, "password": "otra-clave-nueva-y-larga"}).status_code == 200
         actions = set(AuditEvent.objects.filter(actor=user).values_list("action", flat=True))
         assert {"contrasena.cambio_rechazado", "contrasena.cambiada"} <= actions
@@ -302,7 +302,7 @@ class TestRecoveryCode:
     def register(self):
         r = post(REGISTER, {"email": "nueva@prueba.test", "display_name": "Nueva", "password": "clave-de-registro-larga"})
         assert r.status_code == 201
-        return r.json()
+        return {**r.json(), "token": r.cookies[sessions.cookie_name()].value}
 
     def test_registration_returns_code_once_and_stores_only_hash(self):
         body = self.register()
@@ -312,14 +312,14 @@ class TestRecoveryCode:
         assert user.recovery_code_hash and code not in user.recovery_code_hash and len(user.recovery_code_hash) == 64
         # No vuelve a aparecer en ninguna otra respuesta
         client = APIClient()
-        client.credentials(HTTP_AUTHORIZATION=f"Token {body['token']}")
+        client.cookies[sessions.cookie_name()] = body['token']
         assert "recovery" not in str(client.get(ME).json())
 
     def test_recover_with_code_rotates_it_and_closes_sessions(self):
         body = self.register()
         code = body["recovery_code"]
         old = APIClient()
-        old.credentials(HTTP_AUTHORIZATION=f"Token {body['token']}")
+        old.cookies[sessions.cookie_name()] = body['token']
         r = post(RECOVER, {"email": "NUEVA@prueba.test", "recovery_code": code.lower().replace("-", " "), "new_password": "otra-clave-nueva-y-larga"})
         assert r.status_code == 200, r.content
         new_code = r.json()["recovery_code"]
@@ -385,11 +385,11 @@ class TestUnlock:
     def test_right_and_wrong_password(self, make_user, client_for):
         user = make_user()
         client = client_for(user)
-        tokens = user.auth_token_set.count()
+        tokens = user.sessions.count()
         assert client.post(VERIFY, {"password": PASSWORD}, format="json").status_code == 204
         bad = client.post(VERIFY, {"password": "no-es"}, format="json")
         assert bad.status_code == 400 and "password" in bad.json()
-        assert user.auth_token_set.count() == tokens
+        assert user.sessions.count() == tokens
         assert AuditEvent.objects.filter(action="sesion.desbloqueo_fallido", actor=user).count() == 1
 
     def test_requires_session_and_is_throttled(self, make_user, client_for):

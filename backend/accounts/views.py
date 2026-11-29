@@ -1,11 +1,9 @@
-"""Cuentas y sesión (SPEC T-01): tokens opacos de django-rest-knox, guardados como hash, caducables y revocables."""
+"""Cuentas y sesión (SPEC §13.2): sesiones en servidor con cookie HttpOnly; en la base de datos solo el hash del token."""
 
 from django.contrib.auth import authenticate, password_validation, user_logged_in, user_logged_out
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import transaction
 from django.utils import timezone
-from knox.models import AuthToken
-from knox.settings import knox_settings
 from rest_framework import status
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
@@ -14,6 +12,7 @@ from rest_framework.views import APIView
 from core.models import record
 
 from . import mfa, recovery
+from . import sessions as sesiones
 from .models import User
 from .reset import send_reset_email, user_for_code
 from .serializers import (
@@ -36,16 +35,24 @@ NO_STORE = {"Cache-Control": "no-store"}
 
 
 def issue_token(request, user: User) -> Response:
-    """Crea un token nuevo. Si la cuenta ya tiene el máximo, se revoca el más antiguo."""
-    limit = knox_settings.TOKEN_LIMIT_PER_USER
-    if limit:
-        tokens = user.auth_token_set.order_by("-created")
-        for old in tokens[limit - 1 :]:
-            old.delete()
-    instance, token = AuthToken.objects.create(user=user)
+    """Crea una sesión nueva (rotación: la cookie anterior deja de valer) y la envía solo en la cookie HttpOnly.
+    El cuerpo lleva únicamente el usuario público (`publicUser`), nunca el token."""
+    token, session = sesiones.create_session(
+        user, request.headers.get("User-Agent", ""), previous_token=sesiones.read_token(request)
+    )
     user_logged_in.send(sender=user.__class__, request=request, user=user)
-    body = {"token": token, "expiry": instance.expiry.isoformat(), "user": UserSerializer(user).data}
-    return Response(body, status=status.HTTP_200_OK, headers=NO_STORE)
+    response = Response({"user": UserSerializer(user).data}, status=status.HTTP_200_OK, headers=NO_STORE)
+    sesiones.set_cookie(response, token, session.expires_at)
+    response._legado_cookie_set = True
+    return response
+
+
+def closed_session_response(status_code=status.HTTP_204_NO_CONTENT) -> Response:
+    """Respuesta que borra la cookie de sesión en el cliente (después de borrarla en el servidor)."""
+    response = Response(status=status_code)
+    sesiones.clear_cookie(response)
+    response._legado_cookie_set = True
+    return response
 
 
 def locked_response(user):
@@ -114,8 +121,8 @@ class LoginView(PublicAuthView):
             if target is not None:
                 record("sesion.intento_fallido", actor=target)
             return Response(
-                {"error": "invalid_credentials", "detail": "Correo o contraseña incorrectos."},
-                status=status.HTTP_400_BAD_REQUEST,
+                {"error": "Correo o contraseña incorrectos.", "code": "invalid_credentials"},
+                status=status.HTTP_401_UNAUTHORIZED,
             )
         if mfa.is_enabled(user):
             # Contraseña correcta, pero falta el segundo factor: todavía no hay sesión ni token.
@@ -187,23 +194,23 @@ class LogoutView(APIView):
     http_method_names = ["post", "options"]
 
     def post(self, request):
-        request.auth.delete()
+        request.auth.delete()  # primero el servidor…
         user_logged_out.send(sender=request.user.__class__, request=request, user=request.user)
         record("sesion.cerrada", actor=request.user)
-        return Response(status=status.HTTP_204_NO_CONTENT)
+        return closed_session_response()  # …después la cookie
 
 
 class LogoutAllView(APIView):
-    """Revoca todos los tokens de la cuenta (todas las sesiones abiertas)."""
+    """Cierra todas las sesiones de la cuenta (también esta)."""
 
     permission_classes = [IsAuthenticated]
     http_method_names = ["post", "options"]
 
     def post(self, request):
-        request.user.auth_token_set.all().delete()
+        sesiones.invalidate_all(request.user)
         user_logged_out.send(sender=request.user.__class__, request=request, user=request.user)
         record("sesion.cerradas_todas", actor=request.user)
-        return Response(status=status.HTTP_204_NO_CONTENT)
+        return closed_session_response()
 
 
 class MeView(APIView):
@@ -213,8 +220,8 @@ class MeView(APIView):
     http_method_names = ["get", "patch", "head", "options"]
 
     def body(self, request):
-        sessions = request.user.auth_token_set.filter(expiry__gt=timezone.now()).count()
-        return {"user": UserSerializer(request.user).data, "expiry": request.auth.expiry.isoformat(), "sessions": sessions}
+        open_sessions = request.user.sessions.filter(expires_at__gt=timezone.now()).count()
+        return {"user": UserSerializer(request.user).data, "expiry": request.auth.expires_at.isoformat(), "sessions": open_sessions}
 
     def get(self, request):
         return Response(self.body(request), headers=NO_STORE)
@@ -252,7 +259,7 @@ class PasswordChangeView(APIView):
         with transaction.atomic():
             user.set_password(new)
             user.save(update_fields=["password"])
-            closed, _ = user.auth_token_set.exclude(digest=request.auth.digest).delete()
+            closed = sesiones.invalidate_all(user, except_session=request.auth)
             record("contrasena.cambiada", actor=user)
             if mfa.cancel_recovery(user):  # cambiar la contraseña anula una recuperación asistida pendiente
                 record("mfa.recuperacion_cancelada", actor=user)
@@ -302,7 +309,7 @@ class PasswordResetConfirmView(PublicAuthView):
         with transaction.atomic():
             user.set_password(password)  # invalida el código: el token de Django depende del hash
             user.save(update_fields=["password"])
-            user.auth_token_set.all().delete()  # cierra todas las sesiones abiertas
+            sesiones.invalidate_all(user)  # cierra todas las sesiones abiertas
             record("contrasena.restablecida", actor=user)
             if mfa.cancel_recovery(user):
                 record("mfa.recuperacion_cancelada", actor=user)
@@ -337,7 +344,7 @@ class RecoverView(PublicAuthView):
         with transaction.atomic():
             user.set_password(data["new_password"])
             user.save(update_fields=["password"])
-            user.auth_token_set.all().delete()  # cierra todas las sesiones abiertas
+            sesiones.invalidate_all(user)  # cierra todas las sesiones abiertas
             code = recovery.issue(user)  # el código usado deja de valer
             record("contrasena.recuperada_con_codigo", actor=user)
             if mfa.cancel_recovery(user):
@@ -448,7 +455,7 @@ class MfaConfirmView(MfaBaseView):
             codes = mfa.confirm_setup(locked, serializer.validated_data["code"])
             if codes is not None:
                 # Las sesiones abiertas antes no pasaron el segundo factor: se cierran todas menos esta.
-                closed, _ = user.auth_token_set.exclude(digest=request.auth.digest).delete()
+                closed = sesiones.invalidate_all(user, except_session=request.auth)
         if codes is None:
             return Response(
                 {"code": ["El código no coincide. Comprueba que la hora del móvil es correcta."]}, status=status.HTTP_400_BAD_REQUEST

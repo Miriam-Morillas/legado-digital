@@ -1,19 +1,30 @@
-"""Autenticación por token de knox con caducidad máxima estricta.
+"""Autenticación por cookie de sesión (manual «Login y sesiones», SPEC §13.2).
 
-Knox, al llegar a AUTO_REFRESH_MAX_TTL, deja de renovar el token pero no lo invalida: seguiría valiendo hasta su
-caducidad actual (hasta TOKEN_TTL más). Aquí se rechaza y se borra en cuanto supera la edad máxima.
+Lee la cookie, valida la sesión (caducidad deslizante y absoluta) y deja `request.user` y `request.auth` (la
+sesión). No bloquea nada por sí sola: la denegación la pone `IsAuthenticated` por defecto. Si la sesión se ha
+renovado, el middleware `SessionCookieMiddleware` reenvía la cookie con la fecha nueva.
 """
 
-from django.utils import timezone
-from knox.auth import TokenAuthentication as KnoxTokenAuthentication
-from knox.settings import knox_settings
-from rest_framework import exceptions
+from rest_framework import authentication
+
+from . import sessions
 
 
-class TokenAuthentication(KnoxTokenAuthentication):
-    def validate_user(self, auth_token):
-        max_ttl = knox_settings.AUTO_REFRESH_MAX_TTL
-        if max_ttl is not None and auth_token.created + max_ttl <= timezone.now():
-            auth_token.delete()
-            raise exceptions.AuthenticationFailed("La sesión ha caducado. Inicia sesión de nuevo.")
-        return super().validate_user(auth_token)
+class SessionCookieAuthentication(authentication.BaseAuthentication):
+    def authenticate(self, request):
+        token = sessions.read_token(request)
+        if not token:
+            return None
+        result = sessions.validate_token(token)
+        raw = getattr(request, "_request", request)
+        if result is None:
+            raw._legado_clear_cookie = True  # cookie de una sesión que ya no existe: se borra al responder
+            return None
+        session, renewed = result
+        if renewed:
+            raw._legado_renewed = (token, session.expires_at)
+        return session.user, session
+
+    def authenticate_header(self, request):
+        # Hace que DRF responda 401 (no 403) cuando falta la sesión.
+        return 'Session realm="api"'

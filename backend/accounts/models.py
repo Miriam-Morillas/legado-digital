@@ -90,6 +90,21 @@ class User(AbstractUser):
         return f"{self.display_name} ({self.role})"
 
 
+class Session(models.Model):
+    """Sesión en servidor (manual «Login y sesiones», SPEC §13.2). El id es el SHA-256 del token: el token solo
+    existe en la cookie del cliente. Si alguien roba la tabla, no puede usar las sesiones."""
+
+    id = models.CharField(primary_key=True, max_length=64)  # SHA-256 hexadecimal del token, nunca el token
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="sessions")
+    created_at = models.DateTimeField()
+    expires_at = models.DateTimeField()
+    user_agent = models.CharField(max_length=200, blank=True, default="")  # para «sesiones abiertas»
+
+    class Meta:
+        verbose_name = "sesión"
+        indexes = [models.Index(fields=["user"], name="accounts_session_user_idx")]
+
+
 class MfaBackupCode(models.Model):
     """Código de respaldo de un solo uso para la verificación en dos pasos. Solo se guarda su HMAC (accounts/mfa.py)."""
 

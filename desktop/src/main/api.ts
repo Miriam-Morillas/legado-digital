@@ -9,11 +9,40 @@ export interface RequestOptions {
   path: string;
   body?: unknown;
   token?: string | null;
+  /** Recibe la cookie de sesión que envíe el servidor: el token nuevo o renovado, o null si la borra. */
+  onSessionCookie?: (token: string | null) => void;
+}
+
+const SESSION_COOKIE = /^(?:__Host-)?session=([^;]*)(.*)$/i;
+
+/**
+ * Lee la cookie de sesión de una respuesta (manual «Login y sesiones»). Devuelve el token, null si el servidor la
+ * borra (valor vacío o fecha pasada) o undefined si la respuesta no trae cookie de sesión.
+ */
+export function sessionCookieFrom(response: Response): string | null | undefined {
+  const headers = response.headers as Headers & { getSetCookie?: () => string[] };
+  const all = headers.getSetCookie ? headers.getSetCookie() : [headers.get("set-cookie") ?? ""];
+  for (const raw of all) {
+    const m = SESSION_COOKIE.exec(raw.trim());
+    if (!m) continue;
+    const value = m[1];
+    const expires = /;\s*expires=([^;]+)/i.exec(m[2])?.[1];
+    const maxAge = /;\s*max-age=(-?\d+)/i.exec(m[2])?.[1];
+    if (!value || maxAge === "0" || (expires && Date.parse(expires) <= Date.now())) return null;
+    return value;
+  }
+  return undefined;
+}
+
+/** La sesión viaja en la cabecera Cookie, como en un navegador; la interfaz nunca la ve. */
+function sessionHeader(token: string | null | undefined): Record<string, string> {
+  return token ? { Cookie: `session=${token}` } : {};
 }
 
 /**
- * Llama a la API del backend desde el proceso principal. El renderer nunca ve el token.
- * Sin redirecciones, sin cookies, con tiempo máximo y con límite de tamaño de respuesta.
+ * Llama a la API del backend desde el proceso principal. El renderer nunca ve la sesión.
+ * Sin redirecciones, con tiempo máximo y con límite de tamaño de respuesta. La cookie de sesión la gestiona
+ * Session (session.ts), no el almacén de cookies de Electron.
  */
 export async function apiRequest<T>(
   baseUrl: string,
@@ -23,9 +52,8 @@ export async function apiRequest<T>(
   if (!options.path.startsWith("/api/v1/")) {
     return { ok: false, error: { kind: "invalid_input", message: "Ruta de la API no permitida." } };
   }
-  const headers: Record<string, string> = { Accept: "application/json" };
+  const headers: Record<string, string> = { Accept: "application/json", ...sessionHeader(options.token) };
   if (options.body !== undefined) headers["Content-Type"] = "application/json";
-  if (options.token) headers.Authorization = `Token ${options.token}`;
   const timeoutMs = deps.timeoutMs ?? 10_000;
 
   let response: Response;
@@ -46,6 +74,8 @@ export async function apiRequest<T>(
     return fail("network", "No se puede conectar con el servidor. Comprueba que está en marcha.");
   }
 
+  const cookie = sessionCookieFrom(response);
+  if (cookie !== undefined) options.onSessionCookie?.(cookie);
   if (response.status === 204) return { ok: true, data: null as T };
   const body = await readJson(response);
 
@@ -91,7 +121,7 @@ async function rawCall<T>(
   try {
     response = await (fetchImpl ?? fetch)(baseUrl + path, {
       method: opts.method,
-      headers: { Accept: binary ? "*/*" : "application/json", Authorization: `Token ${opts.token}` },
+      headers: { Accept: binary ? "*/*" : "application/json", ...sessionHeader(opts.token) },
       body: opts.body,
       redirect: "error",
       credentials: "omit",
@@ -115,7 +145,15 @@ async function rawCall<T>(
 }
 
 export function toApiError(status: number, body: unknown): ApiError {
-  const detail = isRecord(body) && typeof body.detail === "string" ? body.detail : undefined;
+  // Formato único del servidor (SPEC §13.1): { error: texto, code?, fields? }. Se admite también el antiguo { detail }.
+  const detail = isRecord(body)
+    ? typeof body.error === "string" && (typeof body.code === "string" || !/^[a-z_]+$/.test(body.error))
+      ? body.error
+      : typeof body.detail === "string"
+        ? body.detail
+        : undefined
+    : undefined;
+  if (status === 401 && isRecord(body) && body.code === "invalid_credentials" && detail) return { kind: "validation", message: detail };
   if (status === 400) {
     const fields = isRecord(body) ? fieldErrors(body) : undefined;
     return {
@@ -138,8 +176,10 @@ export function toApiError(status: number, body: unknown): ApiError {
 
 function fieldErrors(body: Record<string, unknown>): Record<string, string[]> {
   const out: Record<string, string[]> = {};
-  for (const [key, value] of Object.entries(body)) {
-    if (key === "error" || key === "detail") continue;
+  const source = isRecord(body.fields) ? body.fields : body;
+  for (const [key, value] of Object.entries(source)) {
+    // `code` puede ser el identificador del error (texto) o un campo del formulario (lista de mensajes)
+    if (key === "error" || key === "detail" || key === "fields" || (key === "code" && !Array.isArray(value))) continue;
     if (Array.isArray(value)) {
       const messages = value.filter((v): v is string => typeof v === "string").slice(0, 5);
       if (messages.length) out[key] = messages.map((m) => m.slice(0, 300));

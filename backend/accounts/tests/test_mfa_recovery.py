@@ -96,11 +96,11 @@ def test_reviewer_approves_after_the_wait_and_all_sessions_close(world, client_f
     ok = world["revisora"].post(f"{LIST}{listed[0]['id']}/approve/", {"evidence": "Identidad comprobada (simulación)."}, format="json")
     assert ok.status_code == 200 and ok.json()["state"] == "aprobada"
     ana.refresh_from_db()
-    assert not mfa.is_enabled(ana) and not ana.auth_token_set.exists()
+    assert not mfa.is_enabled(ana) and not ana.sessions.exists()
     req = MfaRecoveryRequest.objects.get()
     assert req.evidence.startswith("[SIMULACIÓN") and req.reviewer == world["revisora_user"]
     # Ya entra con la contraseña sola
-    assert "token" in APIClient().post(LOGIN, {"email": ana.email, "password": PASSWORD}, format="json").json()
+    assert APIClient().post(LOGIN, {"email": ana.email, "password": PASSWORD}, format="json").json().get("user")
 
 
 def test_only_reviewers_and_never_about_themselves(world, make_user, client_for):
@@ -132,9 +132,9 @@ def test_owner_with_the_phone_cancels_it_by_signing_in(world):
 def test_owner_can_cancel_from_an_open_session(world, client_for):
     # Sesión abierta del titular (entra con su móvil); después alguien con la contraseña pide la recuperación
     client = APIClient()
-    token = APIClient().post("/api/v1/auth/login/mfa/", {"challenge": challenge(), "code": code_for(world["secret"], offset=1)}, format="json").json()["token"]
+    token = [m.value for n, m in APIClient().post("/api/v1/auth/login/mfa/", {"challenge": challenge(), "code": code_for(world["secret"], offset=1)}, format="json").cookies.items() if n.endswith("session")][0]
     ask()
-    client.credentials(HTTP_AUTHORIZATION=f"Token {token}")
+    client.cookies["session"] = token
     status = client.get("/api/v1/auth/mfa/").json()
     assert status["recovery_request"] is not None
     assert client.post("/api/v1/auth/mfa/recovery/cancel/", {}, format="json").status_code == 204

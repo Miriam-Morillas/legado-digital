@@ -49,7 +49,7 @@ def test_full_backup_and_restore_keeps_everything_readable(install, settings, cl
     call_command("backup_create", "--destino", str(dest), stdout=io.StringIO())
     manifest = json.loads((dest / "manifiesto.json").read_text(encoding="utf-8"))
     assert manifest["includes_keyring"] and (dest / "llavero" / "current").is_file()
-    assert not any("knox" in k for k in manifest["counts"])  # las sesiones no se copian
+    assert not any("session" in k.lower() for k in manifest["counts"])  # las sesiones no se copian
     # Los documentos de la copia siguen cifrados
     assert all(CONTENT not in (dest / k).read_bytes() for k in manifest["files"] if k.startswith("documentos/"))
 

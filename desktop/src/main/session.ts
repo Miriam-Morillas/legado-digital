@@ -49,9 +49,8 @@ import {
 
 type Requester = typeof apiRequest;
 
+/** Respuesta de login, registro y segundo paso: solo el usuario público. La sesión llega en la cookie. */
 interface TokenResponse {
-  token: string;
-  expiry: string;
   user: User;
 }
 
@@ -91,15 +90,21 @@ export class Session {
     return parsed.ok ? parsed.url : null;
   }
 
-  private async call<T>(options: Omit<RequestOptions, "token">, withToken = true): Promise<ApiResult<T>> {
+  /**
+   * withToken: true = exige sesión; false = pública, sin cookie; "rotate" = pública que envía la cookie anterior
+   * (si la hay) para que el servidor la invalide al crear la nueva (rotación de sesión del manual).
+   * La cookie de sesión que devuelva el servidor se guarda cifrada o se borra aquí.
+   */
+  private async call<T>(options: Omit<RequestOptions, "token" | "onSessionCookie">, withToken: boolean | "rotate" = true): Promise<ApiResult<T>> {
     const base = this.baseUrl;
     if (!base) return { ok: false, error: { kind: "invalid_input", message: "La dirección del servidor no es válida." } };
-    const token = withToken ? this.store.load(base) : null;
-    if (withToken && !token) {
+    const token = withToken === false ? null : this.store.load(base);
+    if (withToken === true && !token) {
       return { ok: false, error: { kind: "unauthorized", message: "Inicia sesión para continuar." } };
     }
-    const result = await this.request<T>(base, { ...options, token });
-    if (!result.ok && result.error.kind === "unauthorized" && withToken) this.store.clear();
+    const onSessionCookie = (value: string | null) => (value ? this.store.save(base, value) : this.store.clear());
+    const result = await this.request<T>(base, { ...options, token, onSessionCookie });
+    if (!result.ok && result.error.kind === "unauthorized" && withToken === true) this.store.clear();
     return result;
   }
 
@@ -122,13 +127,13 @@ export class Session {
     return { state: "unverified", persistence, message: me.error.message };
   }
 
+  /** Tras login, registro o segundo paso: la cookie ya se ha guardado en call(); aquí solo se comprueba. */
   private async keepToken(result: ApiResult<TokenResponse>): Promise<ApiResult<User>> {
     if (!result.ok) return result;
     const base = this.baseUrl;
-    if (!base || typeof result.data.token !== "string") {
-      return { ok: false, error: { kind: "server", message: "Respuesta inesperada del servidor." } };
+    if (!base || !this.store.load(base) || !result.data?.user) {
+      return { ok: false, error: { kind: "server", message: "El servidor no ha abierto la sesión. Vuelve a intentarlo." } };
     }
-    this.store.save(base, result.data.token);
     return { ok: true, data: result.data.user };
   }
 
@@ -141,7 +146,7 @@ export class Session {
       this.mfaChallenge = null;
       const r = await this.call<TokenResponse & { mfa_required?: boolean; challenge?: string }>(
         { method: "POST", path: "/api/v1/auth/login/", body },
-        false,
+        "rotate",
       );
       if (r.ok && r.data.mfa_required === true) {
         if (typeof r.data.challenge !== "string") return { ok: false, error: { kind: "server", message: "Respuesta inesperada del servidor." } };
@@ -158,7 +163,7 @@ export class Session {
         return { ok: false, error: { kind: "invalid_input", message: "La verificación ha caducado. Vuelve a escribir tu correo y tu contraseña." } };
       }
       const body = { challenge: this.mfaChallenge, code: str(code, 20, { required: true }) };
-      const kept = await this.keepToken(await this.call<TokenResponse>({ method: "POST", path: "/api/v1/auth/login/mfa/", body }, false));
+      const kept = await this.keepToken(await this.call<TokenResponse>({ method: "POST", path: "/api/v1/auth/login/mfa/", body }, "rotate"));
       if (kept.ok) this.mfaChallenge = null;
       return kept;
     });
@@ -248,7 +253,7 @@ export class Session {
         display_name: str(displayName, 80),
         password: str(password, 128, { trim: false }),
       };
-      const raw = await this.call<TokenResponse & { recovery_code?: string }>({ method: "POST", path: "/api/v1/auth/register/", body }, false);
+      const raw = await this.call<TokenResponse & { recovery_code?: string }>({ method: "POST", path: "/api/v1/auth/register/", body }, "rotate");
       const kept = await this.keepToken(raw);
       if (!kept.ok) return kept;
       return { ok: true, data: { user: kept.data, recoveryCode: raw.ok && typeof raw.data.recovery_code === "string" ? raw.data.recovery_code : "" } };

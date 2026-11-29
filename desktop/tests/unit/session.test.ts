@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { describe, expect, it, vi } from "vitest";
 
-import { apiRequest, toApiError } from "../../src/main/api";
+import { apiRequest, sessionCookieFrom, toApiError } from "../../src/main/api";
 import { Session } from "../../src/main/session";
 import { safeStorageBox, TokenStore, type SecretBox } from "../../src/main/tokenStore";
 import {
@@ -95,15 +95,39 @@ describe("apiRequest", () => {
   const ok = (body: unknown, status = 200) =>
     new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 
-  it("envía el token solo en la cabecera, sin cookies ni redirecciones", async () => {
+  /** Respuesta falsa con Set-Cookie (un Response real no deja ponerla: es una cabecera prohibida). */
+  const withCookie = (body: unknown, setCookie: string, status = 200) =>
+    ({
+      status,
+      ok: status < 400,
+      headers: {
+        get: (h: string) => (h.toLowerCase() === "content-type" ? "application/json" : h.toLowerCase() === "set-cookie" ? setCookie : null),
+        getSetCookie: () => [setCookie],
+      },
+      text: async () => JSON.stringify(body),
+    }) as unknown as Response;
+
+  it("envía la sesión en la cabecera Cookie, sin Authorization ni redirecciones (manual de login)", async () => {
     const fetch = vi.fn(async () => ok({ a: 1 }));
-    const r = await apiRequest(URL_A, { method: "GET", path: "/api/v1/auth/me/", token: "ld_t" }, { fetch });
+    const r = await apiRequest(URL_A, { method: "GET", path: "/api/v1/auth/me/", token: "tok_sesion" }, { fetch });
     expect(r).toEqual({ ok: true, data: { a: 1 } });
     const [url, init] = fetch.mock.calls[0] as unknown as [string, RequestInit];
     expect(url).toBe(URL_A + "/api/v1/auth/me/");
-    expect((init.headers as Record<string, string>).Authorization).toBe("Token ld_t");
+    const headers = init.headers as Record<string, string>;
+    expect(headers.Cookie).toBe("session=tok_sesion");
+    expect(headers.Authorization).toBeUndefined();
     expect(init.redirect).toBe("error");
-    expect(init.credentials).toBe("omit");
+  });
+
+  it("lee la cookie de sesión que pone el servidor y detecta cuándo la borra", async () => {
+    const seen: (string | null)[] = [];
+    const onSessionCookie = (t: string | null) => seen.push(t);
+    const set = withCookie({ user: { id: 1 } }, "__Host-session=nuevo_token; expires=Wed, 01 Jan 2099 00:00:00 GMT; HttpOnly; Path=/; SameSite=Lax; Secure");
+    await apiRequest(URL_A, { method: "POST", path: "/api/v1/auth/login/", body: {}, onSessionCookie }, { fetch: async () => set });
+    const cleared = withCookie({}, 'session=""; expires=Thu, 01 Jan 1970 00:00:00 GMT; Max-Age=0; Path=/; SameSite=Lax');
+    await apiRequest(URL_A, { method: "POST", path: "/api/v1/auth/logout/", body: {}, onSessionCookie }, { fetch: async () => cleared });
+    expect(seen).toEqual(["nuevo_token", null]);
+    expect(sessionCookieFrom(withCookie({}, "otra=1; Path=/"))).toBeUndefined();
   });
 
   it("rechaza rutas fuera de la API sin llamar al servidor", async () => {
@@ -208,28 +232,51 @@ describe("validación de lo que llega por IPC", () => {
 describe("Session", () => {
   function setup(responses: Record<string, unknown>) {
     const store = new TokenStore(tmpFile(), fakeBox());
-    const calls: { path: string; token?: string | null; body?: unknown }[] = [];
-    const request = vi.fn(async (_base: string, opts: { path: string; token?: string | null; body?: unknown }) => {
-      calls.push(opts);
-      const r = responses[opts.path];
-      return (typeof r === "function" ? (r as () => unknown)() : r) as never;
+    const calls: { method?: string; path: string; token?: string | null; body?: unknown }[] = [];
+    // Una respuesta puede llevar `cookie`: simula la cookie de sesión que pondría el servidor.
+    const request = vi.fn(async (_base: string, opts: { method?: string; path: string; token?: string | null; body?: unknown; onSessionCookie?: (t: string | null) => void }) => {
+      const { onSessionCookie: _cb, ...recorded } = opts;
+      calls.push(recorded);
+      const raw = responses[opts.path];
+      const r = (typeof raw === "function" ? (raw as () => unknown)() : raw) as { cookie?: string | null } | undefined;
+      if (r && "cookie" in r) {
+        opts.onSessionCookie?.(r.cookie ?? null);
+        const { cookie: _cookie, ...rest } = r;
+        return rest as never;
+      }
+      return r as never;
     });
     return { store, calls, session: new Session(URL_A, store, request as never) };
   }
   const user = { id: 1, email: "ana@prueba.test", display_name: "Ana", role: "titular" };
 
-  it("al entrar guarda el token y no lo devuelve a la interfaz", async () => {
-    const { session, store } = setup({ "/api/v1/auth/login/": { ok: true, data: { token: "ld_tok", expiry: "x", user } } });
+  it("al entrar guarda la cookie de sesión cifrada y no la devuelve a la interfaz", async () => {
+    const { session, store } = setup({ "/api/v1/auth/login/": { ok: true, data: { user }, cookie: "ld_tok" } });
     const r = await session.login("ana@prueba.test", "clave-larga-de-prueba");
     expect(r).toEqual({ ok: true, data: user });
     expect(JSON.stringify(r)).not.toContain("ld_tok");
     expect(store.load(URL_A)).toBe("ld_tok");
   });
 
+  it("rota la sesión: al entrar envía la cookie anterior para que el servidor la invalide", async () => {
+    const { session, store, calls } = setup({ "/api/v1/auth/login/": { ok: true, data: { user }, cookie: "nueva" } });
+    store.save(URL_A, "anterior");
+    await session.login("ana@prueba.test", "clave-larga-de-prueba");
+    expect(calls[0].token).toBe("anterior");
+    expect(store.load(URL_A)).toBe("nueva");
+  });
+
+  it("sin cookie en la respuesta, no da la sesión por abierta", async () => {
+    const { session, store } = setup({ "/api/v1/auth/login/": { ok: true, data: { user } } });
+    const r = await session.login("ana@prueba.test", "clave-larga-de-prueba");
+    expect(r.ok).toBe(false);
+    expect(store.load(URL_A)).toBeNull();
+  });
+
   it("con verificación en dos pasos, el reto se queda en el proceso principal y el segundo paso lo usa", async () => {
     const { session, store, calls } = setup({
       "/api/v1/auth/login/": { ok: true, data: { mfa_required: true, challenge: "reto-firmado-secreto" } },
-      "/api/v1/auth/login/mfa/": { ok: true, data: { token: "ld_tok2", expiry: "x", user } },
+      "/api/v1/auth/login/mfa/": { ok: true, data: { user }, cookie: "ld_tok2" },
     });
     const first = await session.login("ana@prueba.test", "clave-larga-de-prueba");
     expect(first).toEqual({ ok: true, data: { mfaRequired: true } });
@@ -237,7 +284,7 @@ describe("Session", () => {
     expect(store.load(URL_A)).toBeNull(); // todavía no hay sesión
     const second = await session.loginMfa("123456");
     expect(second).toEqual({ ok: true, data: user });
-    expect(calls.at(-1)).toMatchObject({ path: "/api/v1/auth/login/mfa/", body: { challenge: "reto-firmado-secreto", code: "123456" }, token: null });
+    expect(calls.at(-1)).toMatchObject({ path: "/api/v1/auth/login/mfa/", body: { challenge: "reto-firmado-secreto", code: "123456" } });
     expect(store.load(URL_A)).toBe("ld_tok2");
     // El reto no se reutiliza después de entrar
     const again = await session.loginMfa("654321");

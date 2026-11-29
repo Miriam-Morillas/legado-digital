@@ -18,7 +18,8 @@ from django.core.management import call_command
 from django.db import transaction
 
 FORMAT = "legado-copia-1"
-# Solo las apps de Legado Digital (lista explícita): sin sesiones (knox) ni tablas internas de Django.
+# Solo las apps de Legado Digital (lista explícita), sin tablas internas de Django. Las sesiones no se copian:
+# tras restaurar, cada persona vuelve a iniciar sesión.
 APPS = ["accounts", "core", "inventory", "people", "documents", "packages", "continuity", "contracts", "planning", "guidance", "alerts"]
 README = """Copia de seguridad de Legado Digital
 =====================================
@@ -45,8 +46,11 @@ def sha256(path: Path) -> str:
     return h.hexdigest()
 
 
+EXCLUDED = ["accounts.Session"]
+
+
 def _models():
-    return [m for m in apps.get_models() if m._meta.app_label in APPS]
+    return [m for m in apps.get_models() if m._meta.app_label in APPS and m._meta.label not in EXCLUDED]
 
 
 def counts() -> dict:
@@ -62,7 +66,7 @@ def create(dest: Path, include_keyring: bool = True) -> dict:
         # Se escribe en UTF-8 a mano: con output= Django usa la codificación del sistema (cp1252 en Windows) y
         # los textos con tildes no se podrían volver a leer.
         buffer = io.StringIO()
-        call_command("dumpdata", *APPS, natural_foreign=True, stdout=buffer, verbosity=0)
+        call_command("dumpdata", *APPS, exclude=EXCLUDED, natural_foreign=True, stdout=buffer, verbosity=0)
         data.write_text(buffer.getvalue(), encoding="utf-8")
         snapshot = counts()
     files = {"datos.json": sha256(data)}

@@ -102,7 +102,7 @@ class Command(BaseCommand):
                     user.display_name, user.role = name, role
                     if reset_passwords:
                         user.set_password(password)
-                        user.auth_token_set.all().delete()
+                        user.sessions.all().delete()
                         changed = True
                     if changed:
                         user.save()

@@ -6,11 +6,10 @@ import pyotp
 import pytest
 from django.core.management import call_command
 from django.utils import timezone
-from knox.models import AuthToken
 from rest_framework.test import APIClient
 
 from accounts import mfa
-from accounts.models import MfaBackupCode, User
+from accounts.models import MfaBackupCode, Session, User
 from conftest import PASSWORD
 
 LOGIN = "/api/v1/auth/login/"
@@ -59,7 +58,7 @@ def test_setup_needs_password_and_does_not_enable_until_confirmed(ana):
     assert not mfa.is_enabled(user)
     assert client.get("/api/v1/auth/mfa/").json()["enabled"] is False
     # Sin confirmar, entrar sigue siendo con contraseña sola
-    assert "token" in first_step().json()
+    assert "user" in first_step().json() and "mfa_required" not in first_step().json()
 
 
 def test_wrong_confirmation_code_does_not_enable(ana):
@@ -84,25 +83,25 @@ def test_secret_is_stored_encrypted_never_in_clear(ana):
 def test_login_with_mfa_gives_no_token_until_second_factor(ana):
     user, client = ana
     secret, _ = enable(client)
-    before = AuthToken.objects.filter(user=user).count()
+    before = Session.objects.filter(user=user).count()
     step1 = first_step()
     body = step1.json()
     assert step1.status_code == 200 and body["mfa_required"] is True and "token" not in body
-    assert AuthToken.objects.filter(user=user).count() == before
+    assert Session.objects.filter(user=user).count() == before
     # El reto por sí solo no autentica nada
     anon = APIClient()
-    anon.credentials(HTTP_AUTHORIZATION=f"Token {body['challenge']}")
+    anon.cookies["session"] = body["challenge"]
     assert anon.get("/api/v1/auth/me/").status_code == 401
     # (el código de la activación ya está gastado: se usa el del intervalo siguiente)
     step2 = APIClient().post(LOGIN_MFA, {"challenge": body["challenge"], "code": code_for(secret, offset=1)}, format="json")
-    assert step2.status_code == 200 and "token" in step2.json()
+    assert step2.status_code == 200 and step2.cookies and "token" not in step2.json()
 
 
 def test_wrong_password_never_reaches_second_step(ana):
     _, client = ana
     enable(client)
     r = first_step(password="no-es-la-clave-buena")
-    assert r.status_code == 400 and "challenge" not in r.json()
+    assert r.status_code == 401 and "challenge" not in r.json()
 
 
 def test_code_cannot_be_reused(ana):
@@ -171,7 +170,7 @@ def test_disable_needs_password_and_code(ana):
     assert ok.status_code == 204
     user.refresh_from_db()
     assert not mfa.is_enabled(user) and user.mfa_secret == "" and not MfaBackupCode.objects.filter(user=user).exists()
-    assert "token" in first_step().json()
+    assert "user" in first_step().json() and "mfa_required" not in first_step().json()
 
 
 def test_new_backup_codes_need_password_and_code_and_replace_old_ones(ana):

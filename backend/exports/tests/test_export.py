@@ -7,7 +7,7 @@ import zipfile
 import pytest
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.core.management import call_command
-from knox.models import AuthToken
+from accounts.models import Session
 
 from accounts.models import User
 
@@ -68,7 +68,7 @@ def test_excludes_secrets_and_other_accounts(world, storage):
                       world["ana"].token, "argon2", "DJANGO_SECRET_KEY", ".ld", "LDE1", "digest"]:
         assert forbidden not in everything, forbidden
     assert not any(n.endswith((".env", ".key")) for n in z.namelist())
-    assert AuthToken.objects.filter(user=ana_user).exists()  # exportar no toca la sesión
+    assert Session.objects.filter(user=ana_user).exists()  # exportar no toca la sesión
 
 
 @pytest.mark.parametrize("role", ["revisor", "aseguradora"])

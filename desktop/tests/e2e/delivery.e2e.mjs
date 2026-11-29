@@ -62,14 +62,16 @@ async function tokenFor(email) {
       body: JSON.stringify({ email, password: PASSWORD }),
     });
     assert.equal(r.status, 200, `acceso de ${email}`);
-    tokens.set(email, (await r.json()).token);
+    // La sesión llega en la cookie (manual de login): se guarda su valor para las llamadas directas de la prueba
+    const cookie = (r.headers.getSetCookie?.() ?? []).find((c) => /^(__Host-)?session=/.test(c)) ?? "";
+    tokens.set(email, cookie.split(";")[0].split("=")[1]);
   }
   return tokens.get(email);
 }
 
 async function api(email, method, p, body) {
   const token = await tokenFor(email);
-  const init = { method, headers: { Authorization: `Token ${token}` } };
+  const init = { method, headers: { Cookie: `session=${token}` } };
   if (body instanceof FormData) init.body = body;
   else if (body) {
     init.body = JSON.stringify(body);
@@ -249,7 +251,7 @@ try {
     assert.equal(await card.getByRole("button", { name: "Abrir la nota" }).count(), 0);
     const again = await fetch(`${url}/api/v1/received/${(await api(LUIS, "GET", "/api/v1/received/"))[0].id}/secret/reveal/`, {
       method: "POST",
-      headers: { Authorization: `Token ${await tokenFor(LUIS)}` },
+      headers: { Cookie: `session=${await tokenFor(LUIS)}` },
     });
     assert.equal(again.status, 410);
     await logout();
@@ -278,7 +280,7 @@ try {
     assert.equal(received[0].title, "Para Luis");
     assert.equal(received[0].unlocked, true);
     const r = await fetch(`${url}/api/v1/received/${received[0].id}/documents/${doc.id}/download/`, {
-      headers: { Authorization: `Token ${await tokenFor(LUIS)}` },
+      headers: { Cookie: `session=${await tokenFor(LUIS)}` },
     });
     assert.equal(r.status, 200);
     assert.equal(Buffer.from(await r.arrayBuffer()).toString("utf8"), DOC);
@@ -337,7 +339,7 @@ try {
     await page.screenshot({ path: path.join(shots, "entrega-7-aseguradora.png") });
     // Solicitudes directas: nada del legado de Ana
     for (const p of ["/api/v1/inventory/", "/api/v1/documents/", "/api/v1/packages/", "/api/v1/review/cases/", "/api/v1/received/"]) {
-      const r = await fetch(url + p, { headers: { Authorization: `Token ${await tokenFor("aseguradora@demo.legado.test")}` } });
+      const r = await fetch(url + p, { headers: { Cookie: `session=${await tokenFor("aseguradora@demo.legado.test")}` } });
       assert.equal(r.status, 403, p);
     }
   });
@@ -346,7 +348,7 @@ try {
     const MARTA = "marta@demo.legado.test";
     const post = async (p, body, auth = true) => {
       const headers = { "Content-Type": "application/json" };
-      if (auth) headers.Authorization = `Token ${await tokenFor(MARTA)}`;
+      if (auth) headers.Cookie = `session=${await tokenFor(MARTA)}`;
       const r = await fetch(url + p, { method: "POST", headers, body: JSON.stringify(body) });
       return { status: r.status, body: r.status === 204 ? null : await r.json() };
     };
@@ -387,7 +389,7 @@ try {
     assert.equal(await section.getByTestId("mfa-recovery").count(), 0);
     // Marta vuelve a entrar con la contraseña sola (sus sesiones anteriores se cerraron)
     const again = await post("/api/v1/auth/login/", { email: MARTA, password: PASSWORD }, false);
-    assert.equal(typeof again.body.token, "string");
+    assert.ok(again.body.user, "entra con la contraseña sola");
     assert.equal(again.body.mfa_required, undefined);
   });
 } finally {

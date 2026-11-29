@@ -70,7 +70,6 @@ INSTALLED_APPS = [
     "django.contrib.contenttypes",
     "django.contrib.auth",
     "rest_framework",
-    "knox",
     "core",
     "accounts",
     "inventory",
@@ -110,7 +109,11 @@ MIDDLEWARE = [
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
+    "accounts.middleware.SessionCookieMiddleware",  # CSRF por Origin y renovación de la cookie de sesión
 ]
+
+# Orígenes web que pueden cambiar datos con la cookie de sesión. Vacío: la API solo la usa la app de escritorio.
+API_ALLOWED_ORIGINS: list[str] = []
 
 ROOT_URLCONF = "config.urls"
 WSGI_APPLICATION = "config.wsgi.application"
@@ -158,11 +161,11 @@ USE_TZ = True
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 # API: solo JSON y denegación por defecto (SECURITY.md, sección 3, IDOR).
-# Autenticación con tokens opacos de django-rest-knox (SPEC T-01): solo se guarda su hash.
+# Autenticación con sesiones en servidor y cookie HttpOnly (SPEC §13.2, manual «Login y sesiones»).
 REST_FRAMEWORK = {
     "DEFAULT_RENDERER_CLASSES": ["rest_framework.renderers.JSONRenderer"],
     "DEFAULT_PARSER_CLASSES": ["rest_framework.parsers.JSONParser"],
-    "DEFAULT_AUTHENTICATION_CLASSES": ["accounts.auth.TokenAuthentication"],
+    "DEFAULT_AUTHENTICATION_CLASSES": ["accounts.auth.SessionCookieAuthentication"],
     "DEFAULT_PERMISSION_CLASSES": ["rest_framework.permissions.IsAuthenticated"],
     "UNAUTHENTICATED_USER": None,
     "EXCEPTION_HANDLER": "core.errors.json_exception_handler",
@@ -185,17 +188,7 @@ REST_FRAMEWORK = {
     },
 }
 
-# Tokens: caducan tras 2 h sin uso (se renuevan al usarse) y nunca duran más de 7 días.
-# Cerrar sesión los borra en el servidor. Máximo 10 sesiones por cuenta (se revoca la más antigua).
-REST_KNOX = {
-    "TOKEN_TTL": timedelta(hours=2),
-    "AUTO_REFRESH": True,
-    "AUTO_REFRESH_MAX_TTL": timedelta(days=7),
-    "MIN_REFRESH_INTERVAL": 60,
-    "TOKEN_LIMIT_PER_USER": 10,
-    "TOKEN_PREFIX": "ld_",
-    "AUTH_HEADER_PREFIX": "Token",
-}
+# Sesiones: ver accounts/sessions.py (7 días deslizantes, 30 como máximo, 10 por cuenta).
 
 # Recuperación de contraseña: el código caduca en 1 hora.
 PASSWORD_RESET_TIMEOUT = 60 * 60
