@@ -19,6 +19,7 @@ from core.views import in_package_conflict
 from . import crypto
 from .models import Document
 from .validation import KINDS, LimitedUploadHandler, RejectedFile, check, clean_filename, too_large_message
+from . import repositories
 
 logger = logging.getLogger(__name__)
 
@@ -68,7 +69,7 @@ class OwnedDocumentsMixin:
     permission_classes = [IsAuthenticated, IsTitular]
 
     def get_queryset(self):
-        return Document.objects.filter(owner=self.request.user)
+        return repositories.documents_of(self.request.user)
 
 
 class DocumentListView(OwnedDocumentsMixin, generics.ListAPIView):
@@ -100,8 +101,8 @@ class DocumentListView(OwnedDocumentsMixin, generics.ListAPIView):
         doc = None
         try:
             with transaction.atomic():
-                doc = Document.objects.create(
-                    owner=request.user,
+                doc = repositories.create_document(
+                    request.user,
                     title=title,
                     description=description,
                     original_name=name,

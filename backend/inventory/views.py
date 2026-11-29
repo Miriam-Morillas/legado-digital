@@ -12,8 +12,9 @@ from rest_framework.response import Response
 from core.models import record
 from core.views import in_package_conflict
 
-from .models import Category, InventoryItem, PlannedAction
+from .models import Category, PlannedAction
 from .serializers import InventoryItemSerializer
+from . import repositories
 
 MAX_RESULTS = 500
 
@@ -23,7 +24,7 @@ class OwnedItemsMixin:
     permission_classes = [IsAuthenticated, IsTitular]
 
     def get_queryset(self):
-        return InventoryItem.objects.filter(owner=self.request.user)
+        return repositories.items_of(self.request.user)
 
 
 class InventoryListView(OwnedItemsMixin, generics.ListCreateAPIView):

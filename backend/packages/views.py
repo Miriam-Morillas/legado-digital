@@ -4,7 +4,6 @@ aprobada (M14). Un id ajeno responde 404."""
 import logging
 
 from django.db import transaction
-from django.db.models import Prefetch
 from rest_framework import status
 from rest_framework.generics import get_object_or_404
 from rest_framework.permissions import IsAuthenticated
@@ -16,8 +15,8 @@ from core.models import record
 from documents import crypto
 from documents.views import INTEGRITY, KEY_UNAVAILABLE
 
-from .models import Package, PackageItem
 from .serializers import PackageSerializer
+from . import repositories
 
 logger = logging.getLogger(__name__)
 
@@ -26,7 +25,7 @@ class OwnedPackages(APIView):
     permission_classes = [IsAuthenticated, IsTitular]
 
     def queryset(self):
-        return Package.objects.filter(owner=self.request.user).select_related("recipient")
+        return repositories.packages_of(self.request.user)
 
     def crypto_error(self, exc):
         if isinstance(exc, crypto.KeyringError):
@@ -42,8 +41,7 @@ class PackageListView(OwnedPackages):
     def get(self, request):
         ctx = {"request": request}
         # Una consulta para los paquetes (con destinatario y nota) y otra para todos sus elementos: no crece con la lista.
-        items = Prefetch("items", queryset=PackageItem.objects.select_related("document", "inventory_item"))
-        packages = self.queryset().select_related("secret").prefetch_related(items)
+        packages = repositories.packages_with_items(request.user)
         return Response([PackageSerializer(p, context=ctx).data for p in packages])
 
     def post(self, request):

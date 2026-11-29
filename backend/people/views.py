@@ -23,6 +23,7 @@ from core.models import record
 
 from .models import Invitation, TrustedPerson, hash_code, new_code
 from .serializers import CodeSerializer, TrustedPersonSerializer
+from . import repositories
 
 INVITATION_DAYS = 14
 INVALID_CODE = {
@@ -37,7 +38,7 @@ class OwnedPeopleMixin:
     permission_classes = [IsAuthenticated, IsTitular]
 
     def get_queryset(self):
-        return TrustedPerson.objects.filter(owner=self.request.user)
+        return repositories.people_of(self.request.user)
 
 
 class PeopleListView(OwnedPeopleMixin, generics.ListCreateAPIView):
@@ -81,9 +82,7 @@ class InviteView(PersonActionView):
                 )
             person.invitations.filter(used_at__isnull=True).delete()
             code = new_code()
-            invitation = Invitation.objects.create(
-                person=person, code_hash=hash_code(code), expires_at=timezone.now() + timedelta(days=INVITATION_DAYS)
-            )
+            invitation = repositories.create_invitation(person, hash_code(code), timezone.now() + timedelta(days=INVITATION_DAYS))
             person.status = TrustedPerson.Status.INVITADA
             person.linked_user = None
             person.responded_at = None
@@ -152,10 +151,7 @@ class InvitationBaseView(APIView):
     def find(self, request, *, lock=False):
         serializer = CodeSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        qs = Invitation.objects.select_related("person", "person__owner")
-        if lock:
-            qs = qs.select_for_update(of=("self", "person"))
-        invitation = qs.filter(code_hash=hash_code(serializer.validated_data["code"])).first()
+        invitation = repositories.invitation_by_code_hash(hash_code(serializer.validated_data["code"]), lock=lock)
         if (
             invitation is None
             or not invitation.is_usable
@@ -217,7 +213,7 @@ class TrustedByView(APIView):
     http_method_names = ["get", "head", "options"]
 
     def get(self, request):
-        people = TrustedPerson.objects.filter(linked_user=request.user, status=TrustedPerson.Status.ACEPTADA).select_related("owner")
+        people = repositories.trusted_by(request.user)
         body = [
             {
                 "id": p.id,
