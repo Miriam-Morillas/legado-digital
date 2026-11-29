@@ -5,6 +5,8 @@ from django.core.validators import URLValidator
 from django.db import models
 from django.db.models import Q
 
+from core.audit import AuditFieldsMixin
+
 
 class Category(models.TextChoices):
     REDES_SOCIALES = "redes_sociales", "Redes sociales"
@@ -23,7 +25,7 @@ class PlannedAction(models.TextChoices):
     MANTENER_SIN_COMPARTIR = "mantener_sin_compartir", "Mantener sin compartir"
 
 
-class InventoryItem(models.Model):
+class InventoryItem(AuditFieldsMixin, models.Model):
     """Cuenta, servicio u otro elemento digital. Son instrucciones del plan: no ejecutan nada en servicios externos."""
 
     owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="inventory_items")

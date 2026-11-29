@@ -7,6 +7,8 @@ renovado, el middleware `SessionCookieMiddleware` reenvía la cookie con la fech
 
 from rest_framework import authentication
 
+from core import audit
+
 from . import sessions
 
 
@@ -23,6 +25,7 @@ class SessionCookieAuthentication(authentication.BaseAuthentication):
         session, renewed = result
         if renewed:
             raw._legado_renewed = (token, session.expires_at)
+        audit.set_current_user(session.user)  # para created_by / updated_by; el middleware lo limpia
         return session.user, session
 
     def authenticate_header(self, request):

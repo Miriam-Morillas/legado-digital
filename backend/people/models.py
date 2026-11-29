@@ -13,6 +13,8 @@ from django.db import models
 from django.db.models import F, Q
 from django.utils import timezone
 
+from core.audit import AuditFieldsMixin
+
 # Sin caracteres que se confunden (0/O, 1/I/L): el código se copia a mano.
 CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"
 CODE_LENGTH = 12
@@ -32,7 +34,7 @@ def hash_code(code: str) -> str:
     return hashlib.sha256(("legado-invitacion:" + normalize_code(code)).encode()).hexdigest()
 
 
-class TrustedPerson(models.Model):
+class TrustedPerson(AuditFieldsMixin, models.Model):
     class Status(models.TextChoices):
         SIN_INVITAR = "sin_invitar", "Sin invitar"
         INVITADA = "invitada", "Invitación enviada"

@@ -11,8 +11,10 @@ from django.conf import settings
 from django.db import models
 from django.db.models import Q
 
+from core.audit import AuditFieldsMixin
 
-class Document(models.Model):
+
+class Document(AuditFieldsMixin, models.Model):
     class Kind(models.TextChoices):
         PDF = "pdf", "PDF"
         PNG = "png", "PNG"

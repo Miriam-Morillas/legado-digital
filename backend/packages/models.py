@@ -10,12 +10,14 @@ from django.conf import settings
 from django.db import models
 from django.db.models import Q
 
+from core.audit import AuditFieldsMixin
+
 from documents.models import Document
 from inventory.models import InventoryItem
 from people.models import TrustedPerson
 
 
-class Package(models.Model):
+class Package(AuditFieldsMixin, models.Model):
     owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="packages")
     recipient = models.ForeignKey(
         TrustedPerson, null=True, blank=True, on_delete=models.SET_NULL, related_name="packages"

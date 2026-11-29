@@ -111,6 +111,8 @@ Las cuentas de demostración (dos titulares, destinatarios, un revisor y un repr
 
 Tablas separadas para: usuarios; organizaciones; contratos de servicio (modalidad, referencia, estado); elementos del inventario; contactos e invitaciones; vínculos de destinatario; documentos (y versiones); paquetes y sus elementos; comprobaciones de actividad; avisos; casos de continuidad; evidencias de revisión; concesiones de acceso y sus elementos; eventos de auditoría; y desplazamiento del reloj de demo.
 
+Campos de auditoría (29-11-2026): elementos del inventario, personas de confianza, documentos y paquetes guardan `created_at`, `updated_at`, `created_by` y `updated_by`. Los dos últimos los pone el servidor con la cuenta de la sesión (no se pueden enviar desde la API) y quedan vacíos cuando el cambio lo hace el sistema (planificador, datos de la demo). El detalle de cada cambio sigue en `core_auditevent`, sin contenido.
+
 Restricciones de integridad previstas (cada una con su prueba):
 
 - Un solo caso abierto por titular (índice único parcial).
