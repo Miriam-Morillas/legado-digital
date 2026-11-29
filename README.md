@@ -2,25 +2,43 @@
 
 Aplicación de escritorio para organizar la vida digital de una persona y preparar instrucciones y contenidos para sus personas de confianza. Es una **demo con datos ficticios**. El nombre es provisional y no se ha comprobado su disponibilidad de marca ni de dominio.
 
-## Qué hay hoy (25-11-2026)
+## Qué hace
+
+Cuando una persona falta, su familia se encuentra con cuentas, suscripciones, fotos y documentos sin saber qué existe ni qué hacer con cada cosa. Legado Digital ayuda a dejarlo ordenado en vida:
+
+1. **Mi legado:** un inventario de cuentas y bienes digitales (correo, redes, banca, fotos, suscripciones…) con **una acción prevista** para cada uno: conservar, entregar, solicitar el cierre o eliminar, y quién se encarga.
+2. **Personas de confianza:** se invitan con un código. Aceptar **no da acceso** a nada; solo indica que se confía en esa persona.
+3. **Documentos:** PDF, TXT, JPG o PNG de hasta 20 MB, guardados **cifrados en el servidor** (AES-256-GCM, con las claves aparte).
+4. **Paquetes:** para cada persona, un mensaje y una selección explícita de elementos y documentos. Se puede ver antes «lo que recibiría».
+5. **Actividad («Estoy bien»):** cada 30 días la app pide confirmar que todo va bien. Si no hay respuesta, envía un recordatorio y dos avisos y abre una **revisión humana**. **La inactividad nunca entrega nada por sí sola:** una revisora tiene que aprobarlo con evidencia, y la entrega (de prueba) llega dos días después con un código de un solo uso.
+
+Además: guía «Tu plan, paso a paso», búsqueda general, orientación tras un fallecimiento con enlaces oficiales (sin IA), avisos de seguridad de INCIBE, revisión de contraseñas expuestas (opcional y por rango), exportación ZIP, guía portable y copias de seguridad verificables.
+
+## Qué hay hoy (entrega del 29-11-2026, Windows)
 
 Estado detallado en `STATUS.md`; evidencias en `CHECKLIST.md`.
 
 | Pieza | Qué hace |
 | --- | --- |
-| Backend (`backend/`) | Django 5.2 + DRF + PostgreSQL. **Cuentas:** tokens revocables y recuperación por el buzón de desarrollo. **Legado:** inventario, personas de confianza con invitación, documentos cifrados (AES-256-GCM en el servidor), paquetes con mensaje cifrado y nota de un solo uso. **Proceso:** comprobaciones «Estoy bien», avisos, revisión y entrega de prueba con código. **Demo y salida:** modalidades particular y aseguradora ficticia, y exportación ZIP. **Fase final:** asistente de orientación con contenido oficial comprobado (sin IA) y avisos públicos de INCIBE leídos de sus RSS oficiales (`python manage.py sync_incibe`). |
-| App de escritorio (`desktop/`) | Electron 45 + React 19 + TypeScript. Los cuatro apartados («Mi legado», «Personas de confianza», «Documentos», «Actividad») con la guía «Tu plan, paso a paso» y, además, «Paquetes recibidos», «Invitaciones recibidas», «Mi servicio», «Necesito orientación», «Avisos de seguridad», «Mi cuenta» y «Ayuda». Pantallas propias para la cuenta de revisión y para la aseguradora. |
-| Web (`web/`) | Presentación y descarga. Windows con su SHA-256 en la web local; Linux pendiente de probar en un escritorio real. Publicación en internet: cuando la persona responsable lo decida. |
-| Instaladores | Windows: `.exe` NSIS sin firmar, generado y probado en Windows 11 (también con doble clic). Linux: `.deb` (recomendado en Ubuntu/Lubuntu 24.04+) y AppImage, construidos y probados en Debian 12 dentro de Docker; falta un escritorio Linux real. |
+| App de escritorio (`desktop/`) | Electron 45 + React 19 + TypeScript estricto. Los cuatro apartados («Mi legado», «Personas de confianza», «Documentos», «Actividad»), «Paquetes recibidos», «Invitaciones recibidas», «Servicio y exportación», «Necesito orientación», «Avisos de seguridad», «Mi cuenta» y «Ayuda», con pantallas propias para la revisora y la aseguradora. La interfaz no toca la red: todo pasa por el proceso principal. Se bloquea tras 10 minutos sin uso. |
+| API (`backend/`) | Django 5.2 + DRF + PostgreSQL, en capas como en el manual «Tu primer endpoint REST»: rutas (`urls.py`), controladores (`views.py`), repositorios (`repositories.py`, con el filtro por propietario dentro de la consulta), servicios y un formato de error único `{error, code, fields}`. Endpoints en `SPEC.md` §13.3. |
+| Cuentas y sesiones | Según el manual «Login y sesiones»: sesiones en servidor con cookie HttpOnly (sin JWT), solo el SHA-256 del token en la base de datos, 7 días deslizantes y 30 de máximo, rotación al entrar, cierre primero en el servidor y mismo mensaje exista o no la cuenta. Contraseñas con Argon2. Verificación en dos pasos (TOTP) opcional, verificación del correo y código de recuperación. |
+| Datos (PostgreSQL) | Tablas por app con campos de auditoría (`created_at`, `updated_at`, `created_by`, `updated_by`) e historial sin contenido en `core_auditevent`. |
+| Web (`web/`) | Presentación y descarga del instalador de Windows con su SHA-256. |
+| Instalador | Windows: `.exe` NSIS sin firmar, generado e instalado en Windows 11. Linux: aparcado por ahora. |
+
+Dos versiones: la **demo** (datos y cuentas ficticias, reloj que se puede adelantar, correos simulados en un buzón local) y la **versión real** (base de datos propia y vacía, registro de verdad y sin correo).
 
 ## Documentos
 
-- `SPEC.md`: qué se construye, decisiones, permisos, estados de la revisión y la propuesta aprobada del código de entrega (§11 bis).
-- `CHECKLIST.md`: mínimos M01-M22, D01-D03 y pruebas, con su estado real y cómo se comprobó.
-- `STATUS.md`: qué hay hecho, qué bloquea, la siguiente acción y cómo enseñar la demo.
-- `SECURITY.md`: modelo de amenazas, cifrado, claves y límites conocidos.
+- `SPEC.md`: qué se construye y por qué. La §13 recoge la especificación de clase: API REST, errores, sesiones, endpoints y reglas de negocio.
+- `docs/casos-de-uso.md`: 37 casos de uso con actor, objetivo y excepciones.
+- `docs/esquema-pantallas.svg`: esquema de pantallas (organización; no forma parte de la app).
+- `CHECKLIST.md`: mínimos M01-M22, D01-D03, fase final E01-E15 y pruebas, con su estado real y cómo se comprobó.
+- `STATUS.md`: qué hay hecho, qué bloquea y cómo enseñar la demo.
+- `SECURITY.md`: modelo de amenazas, sesiones, cifrado, claves y límites conocidos.
 - `ROADMAP.md`: versiones 2.0 y 3.0 (solo planificación).
-- `CLAUDE.md`: reglas de trabajo y comandos.
+- `CLAUDE.md`: contexto, reglas de trabajo, comandos y harness (hooks, revisor y auditor de seguridad).
 
 ## Empezar rápido (Windows)
 
@@ -34,7 +52,7 @@ Con el backend ya instalado (ver «Puesta en marcha»), basta con abrir la app: 
 
 ## Puesta en marcha
 
-Probado en **Windows 11** (PowerShell) el 23-11-2026. En Linux los comandos son los mismos, salvo la activación del entorno (`. .venv/bin/activate`).
+Probado en **Windows 11** (PowerShell).
 
 1. Backend, una sola vez (en `backend/`):
 
@@ -81,11 +99,13 @@ docker compose exec backend python manage.py seed_demo
 ## Comprobaciones
 
 ```text
-cd backend  &&  .venv\Scripts\python -m pytest          # 173 pruebas
-cd desktop  &&  pnpm run typecheck && pnpm test          # 74 pruebas
-cd desktop  &&  pnpm run test:e2e                        # 25 en la ventana real (fuera de la vista)
+cd backend  &&  .venv\Scripts\python -m pytest          # 308 pruebas (17 de seguridad de sesiones, escritas antes del código)
+cd desktop  &&  pnpm run typecheck && pnpm test          # 127 pruebas
+cd desktop  &&  pnpm run test:e2e                        # 33 en la ventana real (fuera de la vista)
+cd desktop  &&  pnpm run test:e2e:accesibilidad          # axe-core en 59 pantallas
+cd desktop  &&  pnpm run test:e2e:pantallas              # 1366×768, 1920×1080, ventana estrecha y zoom 125-200 %
 cd desktop  &&  pnpm run test:e2e:teclado                # 7 solo con teclado
-cd desktop  &&  pnpm run test:e2e:entrega                # 11: ensayo, preparación, guía, avisos, revisión, entrega, nota, aseguradora
+cd desktop  &&  pnpm run test:e2e:entrega                # 12: ensayo, preparación, guía, avisos, revisión, entrega, nota, aseguradora
 npm run web:test                                         # 20 pruebas de la web
 ```
 
@@ -101,7 +121,7 @@ design/             logo (diario con cierre), iconos, contraste y generadores
 web/                web de presentación y descarga
 backend/            Django: accounts, inventory, people, documents, packages, continuity, contracts, exports
 desktop/            Electron + React/TypeScript
-docs/               prompt original y texto del PDF
+docs/               casos de uso, esquema de pantallas, notas de versión y prompt original
 ```
 
 ## Alcance honesto
