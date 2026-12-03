@@ -85,7 +85,9 @@ export function GuidanceView() {
             <strong>Información general, no asesoramiento jurídico.</strong> Comprueba siempre la página oficial enlazada.
           </p>
           <p className="guidance__sources">
-            Fuentes oficiales: {sourcesOf(data)} · Ámbito: España · Revisado el {formatDate(data.checked_at)}
+            <span>Fuentes oficiales: {sourcesOf(data)}.</span>
+            <span>Ámbito: España.</span>
+            <span>Revisado el {formatDate(data.checked_at)}.</span>
           </p>
           <details>
             <summary>Leer el aviso completo</summary>

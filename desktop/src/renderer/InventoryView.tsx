@@ -338,7 +338,7 @@ function ItemForm(props: { item: InventoryItem | null; onCancel: () => void; onS
             {label}
           </label>
         ))}
-        {f.action && <p className="field__errors">⚠ {f.action.join(" ")}</p>}
+        {f.action && <p className="field__errors"><Icon name="aviso" size={16} className="icon--linea" />{f.action.join(" ")}</p>}
       </fieldset>
 
       <div className="grid-2">

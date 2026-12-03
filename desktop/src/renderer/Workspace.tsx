@@ -168,7 +168,8 @@ export function Workspace(props: {
           aria-controls="menu-lateral"
           onClick={() => setMenuOpen((o) => !o)}
         >
-          <span aria-hidden="true">☰</span> Menú
+          <Icon name="menu" size={18} />
+          Menú
         </button>
         <div className="workspace__inner">
         {!props.connected && (

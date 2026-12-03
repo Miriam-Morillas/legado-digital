@@ -212,7 +212,7 @@ export function GuideCard({ onGo, userName }: { onGo: (target: GuideTarget) => v
             aria-valuenow={done}
             aria-valuetext={`${done} de ${steps.length} pasos`}
           >
-            <span className="progress__bar" style={{ width: `${pct}%` }} />
+            <span className="progress__bar" style={{ transform: `translateX(${pct - 100}%)` }} />
           </div>
         </div>
         <div className="plan__cta">

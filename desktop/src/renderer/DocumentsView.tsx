@@ -141,7 +141,8 @@ export function DocumentsView() {
                   <span>{formatSize(d.size)}</span>
                   <span>Subido el {formatDate(d.created_at)}</span>
                   <span>
-                    <span aria-hidden="true">🔒 </span>Cifrado
+                    <Icon name="candado" size={16} className="icon--linea" />
+                    Cifrado
                   </span>
                 </p>
                 {d.description && <p className="item__text">{d.description}</p>}
@@ -208,7 +209,7 @@ function UploadForm({ onCancel, onDone }: { onCancel: () => void; onDone: (d: Do
       <ErrorBox error={error && !error.fields ? error : null} />
       {f.file && (
         <p className="notice notice--error" role="alert">
-          <span aria-hidden="true">⚠ </span>
+          <Icon name="aviso" size={16} className="icon--linea" />
           {f.file.join(" ")}
         </p>
       )}

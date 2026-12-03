@@ -32,9 +32,9 @@ export function WelcomeScene() {
   return (
     <section className="scene" aria-labelledby="scene-titular">
       <HandsArt topic={topic} />
-      <p className="scene__headline" id="scene-titular">
+      <h2 className="scene__headline" id="scene-titular">
         {brand.slogan}
-      </p>
+      </h2>
       <p className="scene__support">Organiza tus cuentas, documentos e instrucciones y prepara lo importante para tus personas de confianza.</p>
       <div className="scene__topics" role="group" aria-label="Qué puedes hacer">
         {TOPICS.map((t, i) => (

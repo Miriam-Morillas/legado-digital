@@ -34,7 +34,7 @@ export function Field(props: {
       )}
       {errorId && (
         <p className="field__errors" id={errorId}>
-          <span aria-hidden="true">⚠ </span>
+          <Icon name="aviso" size={16} className="icon--linea" />
           {props.errors!.join(" ")}
         </p>
       )}
