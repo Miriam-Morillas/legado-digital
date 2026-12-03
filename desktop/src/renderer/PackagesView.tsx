@@ -102,7 +102,7 @@ export function PackagesView() {
                   {p.has_message && <span>Con mensaje</span>}
                   {p.secret && <span>Con nota de un solo uso</span>}
                 </p>
-                {warning(p) && <p className="item__hint">⚠ {warning(p)}</p>}
+                {warning(p) && <p className="item__hint"><Icon name="aviso" size={16} className="icon--linea" />{warning(p)}</p>}
               </div>
               {confirm?.id === p.id ? (
                 <div className="confirm" role="group" aria-label={`Confirmar eliminación de ${p.title}`}>
@@ -295,7 +295,7 @@ function PackageForm(props: { pkg: Package | null; onCancel: () => void; onSaved
             </label>
           ))
         )}
-        {f.documents && <p className="field__errors">⚠ {f.documents.join(" ")}</p>}
+        {f.documents && <p className="field__errors"><Icon name="aviso" size={16} className="icon--linea" />{f.documents.join(" ")}</p>}
       </fieldset>
 
       <fieldset className="pick">
@@ -312,7 +312,7 @@ function PackageForm(props: { pkg: Package | null; onCancel: () => void; onSaved
             </label>
           ))
         )}
-        {f.inventory_items && <p className="field__errors">⚠ {f.inventory_items.join(" ")}</p>}
+        {f.inventory_items && <p className="field__errors"><Icon name="aviso" size={16} className="icon--linea" />{f.inventory_items.join(" ")}</p>}
       </fieldset>
 
       <fieldset className="pick secret-box">

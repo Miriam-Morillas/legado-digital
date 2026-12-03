@@ -99,7 +99,7 @@ docker compose exec backend python manage.py seed_demo
 ## Comprobaciones
 
 ```text
-cd backend  &&  .venv\Scripts\python -m pytest          # 308 pruebas (17 de seguridad de sesiones, escritas antes del código)
+cd backend  &&  .venv\Scripts\python -m pytest          # 333 pruebas (17 de seguridad de sesiones, escritas antes del código)
 cd desktop  &&  pnpm run typecheck && pnpm test          # 127 pruebas
 cd desktop  &&  pnpm run test:e2e                        # 33 en la ventana real (fuera de la vista)
 cd desktop  &&  pnpm run test:e2e:accesibilidad          # axe-core en 59 pantallas

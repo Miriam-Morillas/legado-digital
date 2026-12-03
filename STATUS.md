@@ -1,6 +1,6 @@
 # Estado del proyecto
 
-Actualizado: 29 de noviembre de 2026. El detalle de cada mínimo y su evidencia está en `CHECKLIST.md`.
+Actualizado: 3 de diciembre de 2026. El detalle de cada mínimo y su evidencia está en `CHECKLIST.md`.
 
 ## Resumen de la entrega (29-11-2026)
 
@@ -13,6 +13,12 @@ Actualizado: 29 de noviembre de 2026. El detalle de cada mínimo y su evidencia 
 | **Pruebas** | `pytest` 333/333 · `pnpm test` 127/127 · `test:e2e` 33/33 · pantallas 9/9 · accesibilidad 59 pantallas sin incumplimientos · teclado 7/7 · real 8/8 · entrega 12/12 · bloqueo 4/4 · arranque 3/3 · web 20/20. |
 | **Instalador** | `desktop/release/legado-digital-0.1.0-win-x64.exe` (sin firmar); su SHA-256 está en `docs/notas-version-0.1.0.md`. |
 | **Fuera de esta entrega** | Linux (M04), firma de código, publicación en internet y un servidor accesible desde fuera (sin él, la entrega real a otras personas no es posible: ver SPEC §11 quinquies). |
+
+## Pulido de la interfaz (03-12-2026)
+
+Con las skills Hallmark (modo «polish»), Superpowers y las de Emil Kowalski, instaladas en la cuenta de Claude Code de este equipo, no en el repositorio. Se mantiene la estética y el inicio. Detalle en CHECKLIST E16.
+- **Instalador:** 127.356.499 bytes, SHA-256 `c8747198c9360a6f6c799d434c381a2c066e301829ac1b44aec12aa174f97a85`, instalado en silencio.
+- **Skills:** versiones fijadas y revisadas (Hallmark `04977e1`, Superpowers `22f0b46`, Emil Kowalski `f2a50de`). Sin sus hooks automáticos.
 
 El resto de este documento es el historial detallado de cada etapa.
 

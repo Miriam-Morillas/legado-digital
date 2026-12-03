@@ -104,7 +104,7 @@ python manage.py seed_demo                  # cuentas ficticias; contraseña en 
 python manage.py create_keys                # llavero de cifrado (una vez); copia de seguridad aparte
 python manage.py run_scheduler              # planificador de comprobaciones y entregas (--loop 60 para repetir)
 python manage.py demo_clock --advance-days 8   # reloj de la demo; solo con la variable DEMO_MODE=true
-pytest                                      # 332 pruebas
+pytest                                      # 333 pruebas
 python manage.py check
 python manage.py backup_create / backup_restore RUTA [--comprobar]   # copia completa y restauración verificada (solo en instalación vacía)
 python manage.py sync_incibe                # avisos de INCIBE desde sus RSS oficiales (o --from-file canal=ruta)

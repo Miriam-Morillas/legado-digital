@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 
 import type { ReceivedSecret } from "../shared/types";
+import { Icon } from "./icons";
 import { formatDateTime, getBridge } from "./ui";
 
 /**
@@ -59,7 +60,8 @@ export function OneTimeSecret({ grantId, secret, onChanged }: { grantId: number;
       )}
       {error && (
         <p className="field__errors" role="alert">
-          ⚠ {error}
+          <Icon name="aviso" size={16} className="icon--linea" />
+          {error}
         </p>
       )}
       {phase !== "closed" && (

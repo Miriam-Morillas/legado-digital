@@ -27,7 +27,7 @@ export function AccountView(props: { onUserChanged: (user: User) => void; onSign
   useEffect(() => void load(), [load]);
 
   return (
-    <section aria-labelledby="titulo-seccion">
+    <section className="cuenta" aria-labelledby="titulo-seccion">
       <h1 id="titulo-seccion" tabIndex={-1}>
         Mi cuenta
       </h1>
